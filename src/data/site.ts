@@ -27,7 +27,7 @@ export const siteConfig = {
   tagline: 'Arquitetura estática veloz e presença digital de alto impacto',
   description:
     'Site de teste profissional do projeto Site Horda construído com Astro, TypeScript, Tailwind CSS, SEO técnico completo e deploy na Cloudflare Pages.',
-  url: 'https://horda.pages.dev',
+  url: 'https://horda.site-horda.workers.dev',
   locale: 'pt_BR',
   language: 'pt-BR',
   ogImage: '/og-image.svg',

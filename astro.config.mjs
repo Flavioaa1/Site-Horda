@@ -3,9 +3,12 @@ import sitemap from '@astrojs/sitemap';
 import robotsTxt from 'astro-robots-txt';
 import tailwindcss from '@tailwindcss/vite';
 
+import cloudflare from '@astrojs/cloudflare';
+
 export default defineConfig({
-  site: 'https://horda.pages.dev',
+  site: 'https://horda.site-horda.workers.dev',
   output: 'static',
+
   integrations: [
     sitemap(),
     robotsTxt({
@@ -13,7 +16,10 @@ export default defineConfig({
       sitemap: true,
     }),
   ],
+
   vite: {
     plugins: [tailwindcss()],
   },
+
+  adapter: cloudflare(),
 });
