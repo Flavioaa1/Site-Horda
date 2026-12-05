@@ -1,0 +1,68 @@
+---
+import { heroData } from '../data/site';
+---
+
+<section class="relative overflow-hidden border-b border-white/10 pt-20 pb-24 sm:pt-28 sm:pb-28">
+  <div class="horda-grid-bg pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
+  <div
+    class="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-red-600/20 blur-[120px]"
+    aria-hidden="true"
+  ></div>
+  <div
+    class="pointer-events-none absolute right-0 bottom-0 h-72 w-72 rounded-full bg-yellow-500/10 blur-[110px]"
+    aria-hidden="true"
+  ></div>
+
+  <div class="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-3xl text-center">
+      <div
+        class="mb-6 inline-flex items-center gap-2 rounded-full border border-yellow-500/35 bg-yellow-500/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-yellow-300 uppercase"
+      >
+        <span class="h-2 w-2 rounded-full bg-red-500"></span>
+        <span>{heroData.badge}</span>
+      </div>
+
+      <h1 class="text-4xl font-bold tracking-tight text-white sm:text-6xl sm:leading-[1.08]">
+        {heroData.titleStart}{' '}
+        <span class="bg-gradient-to-r from-red-400 via-red-500 to-yellow-400 bg-clip-text text-transparent">
+          {heroData.titleAccent}
+        </span>{' '}
+        {heroData.titleEnd}
+      </h1>
+
+      <p class="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
+        {heroData.subtitle}
+      </p>
+
+      <div class="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+        <a
+          href={heroData.primaryCta.href}
+          class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-red-600/25 transition-all hover:-translate-y-0.5 hover:bg-red-500 sm:w-auto"
+        >
+          <span>{heroData.primaryCta.label}</span>
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
+        </a>
+
+        <a
+          href={heroData.secondaryCta.href}
+          class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-yellow-500/45 bg-surface-elevated/90 px-7 py-3.5 text-base font-semibold text-yellow-300 transition-all hover:-translate-y-0.5 hover:border-yellow-400 hover:bg-yellow-500/10 sm:w-auto"
+        >
+          <span>{heroData.secondaryCta.label}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-16 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {
+        heroData.metrics.map((metric) => (
+          <div class="horda-card rounded-2xl p-6 text-left">
+            <p class="font-display text-xl font-bold text-yellow-400">{metric.value}</p>
+            <p class="mt-1.5 text-sm leading-relaxed text-zinc-400">{metric.label}</p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>

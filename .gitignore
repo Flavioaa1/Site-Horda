@@ -1,0 +1,17 @@
+# Dependências e build
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Sistema e logs
+.DS_Store
+Thumbs.db
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*

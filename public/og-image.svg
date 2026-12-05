@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#09090B" />
+  <radialGradient id="crimsonGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(260 150) rotate(35) scale(520 380)">
+    <stop stop-color="#DC2626" stop-opacity="0.38" />
+    <stop offset="1" stop-color="#09090B" stop-opacity="0" />
+  </radialGradient>
+  <radialGradient id="goldGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(980 490) rotate(145) scale(480 340)">
+    <stop stop-color="#EAB308" stop-opacity="0.22" />
+    <stop offset="1" stop-color="#09090B" stop-opacity="0" />
+  </radialGradient>
+  <rect width="1200" height="630" fill="url(#crimsonGlow)" />
+  <rect width="1200" height="630" fill="url(#goldGlow)" />
+  <rect x="48" y="48" width="1104" height="534" rx="28" stroke="#EAB308" stroke-opacity="0.25" stroke-width="2" fill="#111116" fill-opacity="0.72" />
+  <rect x="96" y="108" width="76" height="76" rx="18" fill="#16161D" stroke="#DC2626" stroke-opacity="0.55" stroke-width="2" />
+  <path d="M114 126H123V141H145V126H154V166H145V150H123V166H114V126Z" fill="#EF4444" />
+  <path d="M131 132L134 125L137 132L134 136L131 132Z" fill="#EAB308" />
+  <rect x="196" y="124" width="220" height="40" rx="20" fill="#DC2626" fill-opacity="0.16" stroke="#EAB308" stroke-opacity="0.4" />
+  <text x="220" y="150" fill="#FACC15" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" letter-spacing="1.5">SITE HORDA • ASTRO</text>
+  <text x="96" y="280" fill="#FAFAFA" font-family="system-ui, -apple-system, sans-serif" font-size="68" font-weight="800">Arquitetura rápida.</text>
+  <text x="96" y="362" fill="#EF4444" font-family="system-ui, -apple-system, sans-serif" font-size="68" font-weight="800">Presença marcante.</text>
+  <text x="96" y="432" fill="#A1A1AA" font-family="system-ui, -apple-system, sans-serif" font-size="28">Projeto web estático em Astro, Tailwind CSS e Cloudflare Pages.</text>
+  <line x1="96" y1="490" x2="1104" y2="490" stroke="#27272A" stroke-width="1.5" />
+  <text x="96" y="536" fill="#EAB308" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="600">Performance • SEO Técnico • Segurança HTTP • Zero Servidor</text>
+</svg>
