@@ -1,0 +1,76 @@
+---
+import type { AdminAuthState } from '../../lib/admin-auth';
+import CyberCanvas3D from '../CyberCanvas3D.astro';
+
+interface Props {
+  auth: AdminAuthState;
+}
+
+const { auth } = Astro.props;
+---
+
+<main class="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-obsidian px-4 py-16">
+  <div class="horda-grid-bg pointer-events-none absolute inset-0 opacity-45" aria-hidden="true"></div>
+  <div class="cyber-scanlines pointer-events-none absolute inset-0 opacity-65" aria-hidden="true"></div>
+  <CyberCanvas3D variant="vault" />
+
+  <div
+    class="pointer-events-none absolute top-1/2 left-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pink-600/20 blur-[140px]"
+    aria-hidden="true"
+  ></div>
+
+  <div class="cyber-scene relative z-10 w-full max-w-lg">
+    <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-3xl p-8 text-center sm:p-10">
+      <div class="cyber-layer-pop">
+        <div
+          class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-pink-500/50 bg-pink-600/15 text-pink-400 shadow-[0_0_26px_-6px_rgba(255,30,86,0.75)]"
+        >
+          <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 1 1 8 0v4" />
+          </svg>
+        </div>
+
+        <div
+          class="cyber-hud-tag mt-6 inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-400/10 px-3.5 py-1 text-[11px] font-semibold text-cyan-300"
+        >
+          <span class="h-2 w-2 animate-pulse rounded-full bg-pink-500"></span>
+          <span>ICE GATE // 401</span>
+        </div>
+
+        <h1 class="cyber-glow-text mt-4 font-display text-2xl font-bold text-white sm:text-3xl">
+          Sessão não autenticada
+        </h1>
+
+        <p class="mt-3 text-sm leading-relaxed text-zinc-200 sm:text-base">
+          {auth.message}
+        </p>
+
+        <div class="mt-6 rounded-2xl border border-cyan-400/20 bg-obsidian/80 p-4 text-left text-xs text-zinc-300">
+          <p class="cyber-hud-tag text-[10px] font-semibold text-cyan-300">Protocolo de bloqueio ativo</p>
+          <ul class="mt-2 list-disc space-y-1.5 pl-4 text-zinc-400">
+            <li>Rota interceptada na borda antes de entregar qualquer dado operacional.</li>
+            <li>Acesso restrito ao proprietário via Cloudflare Access (Zero Trust).</li>
+            <li>Nenhuma porta de serviço interno é exposta na internet pública.</li>
+          </ul>
+          <p class="mt-3 font-mono text-[11px] text-zinc-500">Código: {auth.reason}</p>
+        </div>
+
+        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <a
+            href="/"
+            class="cyber-btn-primary inline-flex w-full items-center justify-center px-6 py-3 font-mono text-xs font-semibold tracking-wider uppercase sm:w-auto"
+          >
+            Voltar ao site público
+          </a>
+          <a
+            href="/admin"
+            class="cyber-btn-secondary inline-flex w-full items-center justify-center px-6 py-3 font-mono text-xs font-semibold tracking-wider uppercase sm:w-auto"
+          >
+            Tentar novamente
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>

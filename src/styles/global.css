@@ -3,12 +3,15 @@
 @theme {
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-obsidian: #09090b;
-  --color-surface: #111116;
-  --color-surface-elevated: #16161d;
-  --color-crimson: #dc2626;
-  --color-crimson-bright: #ef4444;
+  --color-obsidian: #05050a;
+  --color-surface: #0b0c14;
+  --color-surface-elevated: #111322;
+  --color-crimson: #ff1e56;
+  --color-crimson-bright: #ff3b6b;
+  --color-cyber-cyan: #00f0ff;
+  --color-cyber-violet: #a855f7;
   --color-gold: #eab308;
   --color-gold-bright: #facc15;
 }
@@ -16,7 +19,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #09090b;
+    background-color: #05050a;
     color: #f4f4f5;
     font-family: var(--font-sans);
     color-scheme: dark;
@@ -24,7 +27,11 @@
 
   body {
     min-height: 100vh;
-    background-color: #09090b;
+    background-color: #05050a;
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.08), transparent 36%),
+      radial-gradient(circle at 88% 18%, rgba(255, 30, 86, 0.1), transparent 38%),
+      radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.08), transparent 44%);
     color: #f4f4f5;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
@@ -36,47 +43,184 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
   ::selection {
-    background-color: rgba(220, 38, 38, 0.35);
-    color: #fef08a;
+    background-color: rgba(0, 240, 255, 0.25);
+    color: #f8fafc;
   }
 
   :focus-visible {
-    outline: 2px solid #eab308;
+    outline: 2px solid #00f0ff;
     outline-offset: 2px;
   }
 }
 
 .horda-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 48px 48px;
+    linear-gradient(to right, rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 30, 86, 0.04) 1px, transparent 1px);
+  background-size: 46px 46px;
 }
 
-.horda-card {
-  background: linear-gradient(180deg, rgba(22, 22, 29, 0.92) 0%, rgba(17, 17, 22, 0.96) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.cyber-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.018) 0px,
+    rgba(255, 255, 255, 0.018) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.cyber-scene {
+  perspective: 1100px;
+}
+
+.horda-card,
+.cyber-card-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  background:
+    radial-gradient(
+      340px circle at var(--mx, 50%) var(--my, 0%),
+      rgba(0, 240, 255, 0.12),
+      transparent 55%
+    ),
+    linear-gradient(165deg, rgba(17, 19, 34, 0.88) 0%, rgba(10, 11, 20, 0.94) 100%);
+  border: 1px solid rgba(0, 240, 255, 0.16);
+  box-shadow:
+    0 14px 36px -22px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
   transition:
     border-color 0.25s ease,
-    transform 0.25s ease,
+    transform 0.18s ease-out,
     box-shadow 0.25s ease;
+  will-change: transform;
 }
 
-.horda-card:hover {
-  border-color: rgba(234, 179, 8, 0.35);
+.horda-card::before,
+.cyber-card-3d::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 240, 255, 0.35),
+    transparent 38%,
+    transparent 62%,
+    rgba(255, 30, 86, 0.38)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity 0.25s ease;
+}
+
+.horda-card:hover,
+.cyber-card-3d:hover {
+  border-color: rgba(0, 240, 255, 0.48);
+  box-shadow:
+    0 22px 48px -20px rgba(255, 30, 86, 0.38),
+    0 0 24px -10px rgba(0, 240, 255, 0.4),
+    inset 0 1px 0 rgba(0, 240, 255, 0.2);
+}
+
+.horda-card:hover::before,
+.cyber-card-3d:hover::before {
+  opacity: 1;
+}
+
+.cyber-layer-pop {
+  transform: translateZ(24px);
+}
+
+.cyber-btn-primary {
+  position: relative;
+  background: linear-gradient(135deg, #ff1e56 0%, #dc2626 60%, #a855f7 100%);
+  color: #ffffff;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow:
+    0 0 28px -6px rgba(255, 30, 86, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.cyber-btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 18px 40px -18px rgba(220, 38, 38, 0.28);
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 38px -4px rgba(255, 30, 86, 0.9),
+    0 0 18px -6px rgba(0, 240, 255, 0.5);
+}
+
+.cyber-btn-secondary {
+  position: relative;
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.45);
+  color: #67e8f9;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: 0 0 24px -10px rgba(0, 240, 255, 0.55);
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cyber-btn-secondary:hover {
+  transform: translateY(-2px);
+  background: rgba(0, 240, 255, 0.16);
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #fef08a;
+  box-shadow: 0 0 28px -6px rgba(0, 240, 255, 0.65);
+}
+
+.cyber-hud-tag {
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cyber-glow-text {
+  text-shadow:
+    0 0 24px rgba(0, 240, 255, 0.28),
+    0 0 42px rgba(255, 30, 86, 0.18);
+}
+
+.cyber-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 240, 255, 0.45) 35%,
+    rgba(255, 30, 86, 0.45) 65%,
+    transparent 100%
+  );
 }
 
 details.horda-faq summary::-webkit-details-marker {
   display: none;
 }
 
+details.horda-faq[open] {
+  border-color: rgba(0, 240, 255, 0.55);
+  box-shadow: 0 0 30px -14px rgba(0, 240, 255, 0.42);
+}
+
 details.horda-faq[open] .faq-chevron {
   transform: rotate(180deg);
-  color: #facc15;
+  color: #00f0ff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .horda-card,
+  .cyber-card-3d {
+    transform: none !important;
+    transition: border-color 0.2s ease;
+  }
 }

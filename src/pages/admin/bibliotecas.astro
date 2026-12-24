@@ -1,0 +1,171 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+export const prerender = false;
+---
+
+<AdminLayout title="Bibliotecas" activeNav="libraries">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold tracking-widest text-yellow-400 uppercase">Separação Física de Diretórios</p>
+      <p class="mt-1 text-sm text-zinc-400">
+        Comparativo entre a área de downloads ativos (<code class="text-zinc-200">E:\Torrent</code>) e as bibliotecas curadas (<code class="text-zinc-200">H:\Streams</code>).
+      </p>
+    </div>
+
+    <button
+      id="reload-libraries"
+      type="button"
+      class="cursor-pointer rounded-xl border border-yellow-500/40 bg-surface-elevated px-4 py-2 text-xs font-semibold text-yellow-300 hover:bg-yellow-500/10"
+    >
+      Atualizar leitura
+    </button>
+  </div>
+
+  <div id="lib-alert" class="hidden rounded-2xl border border-red-500/40 bg-red-600/15 px-5 py-4 text-sm text-red-100" role="alert"></div>
+
+  <div class="cyber-scene grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <article data-tilt-3d data-tilt-max="5" class="cyber-card-3d rounded-2xl p-6">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-bold text-white">E:\Torrent</h2>
+        <span class="rounded-full border border-red-500/35 bg-red-600/15 px-2.5 py-0.5 text-[11px] font-semibold text-red-300">
+          Downloads & Seeding
+        </span>
+      </div>
+      <dl class="mt-5 divide-y divide-white/10 text-sm">
+        <div class="flex justify-between py-2.5">
+          <dt class="text-zinc-400">Status</dt>
+          <dd id="torrent-exists" class="font-semibold text-white">—</dd>
+        </div>
+        <div class="flex justify-between py-2.5">
+          <dt class="text-zinc-400">Itens de 1º nível</dt>
+          <dd id="torrent-items" class="font-semibold text-white">—</dd>
+        </div>
+        <div class="flex justify-between py-2.5">
+          <dt class="text-zinc-400">Espaço livre</dt>
+          <dd id="torrent-free" class="font-semibold text-yellow-300">—</dd>
+        </div>
+      </dl>
+      <p class="mt-4 text-xs leading-relaxed text-zinc-400">
+        Área exclusiva para clientes de download (qBittorrent) e staging antes da importação pelos *Arr.
+      </p>
+    </article>
+
+    <article data-tilt-3d data-tilt-max="5" class="cyber-card-3d rounded-2xl p-6">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-bold text-white">H:\Streams</h2>
+        <span class="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+          Bibliotecas Curadas
+        </span>
+      </div>
+      <dl class="mt-5 divide-y divide-white/10 text-sm">
+        <div class="flex justify-between py-2.5">
+          <dt class="text-zinc-400">Status</dt>
+          <dd id="streams-exists" class="font-semibold text-white">—</dd>
+        </div>
+        <div class="flex justify-between py-2.5">
+          <dt class="text-zinc-400">Itens de 1º nível</dt>
+          <dd id="streams-items" class="font-semibold text-white">—</dd>
+        </div>
+        <div class="flex justify-between py-2.5">
+          <dt class="text-zinc-400">Espaço livre</dt>
+          <dd id="streams-free" class="font-semibold text-yellow-300">—</dd>
+        </div>
+      </dl>
+      <p class="mt-4 text-xs leading-relaxed text-zinc-400">
+        Fonte limpa consumida pelo Jellyfin e ErsatzTV. Nunca deve receber downloads incompletos (<code class="text-zinc-200">.!qB</code>, <code class="text-zinc-200">.part</code>).
+      </p>
+    </article>
+  </div>
+
+  <section class="horda-card rounded-2xl p-6">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="font-display text-lg font-bold text-white">Estado do Isolamento</h2>
+      <span id="isolation-badge" class="rounded-full border border-white/15 px-3 py-0.5 text-xs font-semibold text-zinc-300">—</span>
+    </div>
+    <p id="isolation-summary" class="mt-2 text-sm text-zinc-300">Aguardando leitura do agente Windows...</p>
+    <p id="isolation-details" class="mt-1 text-xs text-zinc-400"></p>
+  </section>
+
+  <section class="space-y-4">
+    <h2 class="font-display text-lg font-bold text-white">Atalhos operacionais internos</h2>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <a href="/admin/servicos" class="horda-card rounded-2xl p-5">
+        <p class="text-xs font-semibold text-yellow-400 uppercase">Serviços</p>
+        <p class="mt-1 font-display text-base font-bold text-white">Jellyfin / ErsatzTV / *Arr</p>
+        <p class="mt-1 text-xs text-zinc-400">Status, restart e logs sanitizados</p>
+      </a>
+      <a href="/admin/auditoria" class="horda-card rounded-2xl p-5">
+        <p class="text-xs font-semibold text-yellow-400 uppercase">Auditoria</p>
+        <p class="mt-1 font-display text-base font-bold text-white">Checklist & Isolamento</p>
+        <p class="mt-1 text-xs text-zinc-400">Unidade T:, plugins e firewall</p>
+      </a>
+      <a href="/admin/configuracoes" class="horda-card rounded-2xl p-5">
+        <p class="text-xs font-semibold text-yellow-400 uppercase">Backups</p>
+        <p class="mt-1 font-display text-base font-bold text-white">Snapshots ZIP</p>
+        <p class="mt-1 text-xs text-zinc-400">Configurações em H:\MediaCenter\backups</p>
+      </a>
+      <a href="/admin" class="horda-card rounded-2xl p-5">
+        <p class="text-xs font-semibold text-yellow-400 uppercase">Telemetria</p>
+        <p class="mt-1 font-display text-base font-bold text-white">CPU, RAM, GPU e Discos</p>
+        <p class="mt-1 text-xs text-zinc-400">Saúde integrada PC + VPS</p>
+      </a>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const alertBox = document.getElementById('lib-alert');
+      const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+      const showAlert = (msg) => {
+        if (!alertBox) return;
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      };
+
+      const loadLibraries = async () => {
+        alertBox?.classList.add('hidden');
+        try {
+          const res = await fetch('/api/admin/libraries', { headers: { Accept: 'application/json' } });
+          const data = await res.json();
+          if (!res.ok) {
+            showAlert(data?.detail || data?.message || `Falha ao consultar bibliotecas (HTTP ${res.status}).`);
+            return;
+          }
+          const t = data.torrent || {};
+          setText('torrent-exists', t.exists ? 'Montada' : 'Ausente');
+          setText('torrent-items', String(t.top_level_items ?? 0));
+          setText('torrent-free', `${t.free_gb ?? 0} GB / ${t.total_gb ?? 0} GB`);
+
+          const s = data.streams || {};
+          setText('streams-exists', s.exists ? 'Montada' : 'Ausente');
+          setText('streams-items', String(s.top_level_items ?? 0));
+          setText('streams-free', `${s.free_gb ?? 0} GB / ${s.total_gb ?? 0} GB`);
+
+          const iso = data.isolation || {};
+          const badge = document.getElementById('isolation-badge');
+          if (badge) {
+            const sev = iso.severity;
+            badge.className =
+              sev === 'ok'
+                ? 'rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-300'
+                : sev === 'warn'
+                  ? 'rounded-full bg-yellow-500/15 px-3 py-0.5 text-xs font-semibold text-yellow-300'
+                  : 'rounded-full bg-red-500/15 px-3 py-0.5 text-xs font-semibold text-red-300';
+            badge.textContent = sev === 'ok' ? 'Isolado' : sev === 'warn' ? 'Atenção' : 'Crítico';
+          }
+          setText('isolation-summary', iso.summary || 'Sem informações de isolamento.');
+          setText('isolation-details', iso.details || '');
+        } catch {
+          showAlert('Falha de rede ao consultar /api/admin/libraries.');
+        }
+      };
+
+      document.getElementById('reload-libraries')?.addEventListener('click', loadLibraries);
+      loadLibraries();
+    })();
+  </script>
+</AdminLayout>

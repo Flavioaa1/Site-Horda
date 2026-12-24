@@ -1,0 +1,296 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+export const prerender = false;
+---
+
+<AdminLayout title="Serviços & Logs" activeNav="services">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar serviços por nó">
+      <button type="button" data-filter="all" aria-pressed="true" class="svc-filter cursor-pointer rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white">
+        Todos
+      </button>
+      <button type="button" data-filter="windows" aria-pressed="false" class="svc-filter cursor-pointer rounded-xl border border-white/10 bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-zinc-300">
+        Nó Windows
+      </button>
+      <button type="button" data-filter="vps" aria-pressed="false" class="svc-filter cursor-pointer rounded-xl border border-white/10 bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-zinc-300">
+        Nó VPS
+      </button>
+    </div>
+
+    <button
+      id="reload-services"
+      type="button"
+      class="inline-flex cursor-pointer items-center justify-center rounded-xl border border-yellow-500/40 bg-surface-elevated px-4 py-2 text-xs font-semibold text-yellow-300 hover:bg-yellow-500/10"
+    >
+      Recarregar status
+    </button>
+  </div>
+
+  <div id="services-alert" class="hidden rounded-2xl border border-red-500/40 bg-red-600/15 px-5 py-4 text-sm text-red-100" role="alert"></div>
+  <div id="services-feedback" class="hidden rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100" role="status"></div>
+
+  <div id="services-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div class="horda-card rounded-2xl p-6 text-sm text-zinc-400">Carregando serviços...</div>
+  </div>
+
+  <section id="logs-panel" class="horda-card hidden rounded-2xl p-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 id="logs-title" class="font-display text-lg font-bold text-white">Logs</h2>
+        <p id="logs-meta" class="text-xs text-zinc-400">—</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select
+          id="logs-lines"
+          aria-label="Quantidade de linhas de log"
+          class="rounded-lg border border-white/15 bg-obsidian px-2.5 py-1.5 text-xs text-white"
+        >
+          <option value="50">50 linhas</option>
+          <option value="100" selected>100 linhas</option>
+          <option value="200">200 linhas</option>
+          <option value="500">500 linhas</option>
+        </select>
+        <button id="logs-refresh" type="button" class="cursor-pointer rounded-lg border border-yellow-500/40 px-3 py-1.5 text-xs font-semibold text-yellow-300">
+          Recarregar
+        </button>
+        <button id="logs-copy" type="button" class="cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-200">
+          Copiar
+        </button>
+      </div>
+    </div>
+
+    <pre
+      id="logs-output"
+      tabindex="0"
+      aria-label="Saída de logs do serviço selecionado"
+      class="mt-4 max-h-96 overflow-auto rounded-xl border border-white/10 bg-obsidian p-4 font-mono text-xs leading-relaxed text-zinc-300"
+    ></pre>
+  </section>
+
+  <dialog id="restart-modal" aria-labelledby="restart-modal-title" class="m-auto w-full max-w-md rounded-2xl border border-white/15 bg-surface p-6 text-zinc-100 backdrop:bg-black/75">
+    <h3 id="restart-modal-title" class="font-display text-lg font-bold text-white">Confirmar reinício</h3>
+    <p id="restart-modal-text" class="mt-2 text-sm text-zinc-300"></p>
+    <div class="mt-6 flex justify-end gap-3">
+      <button id="restart-cancel" type="button" class="cursor-pointer rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-zinc-200">
+        Cancelar
+      </button>
+      <button id="restart-confirm" type="button" class="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500">
+        Confirmar Restart
+      </button>
+    </div>
+  </dialog>
+
+  <script is:inline>
+    (() => {
+      let currentFilter = 'all';
+      let cachedServices = [];
+      let pendingRestart = null;
+      let activeLogTarget = null;
+
+      const grid = document.getElementById('services-grid');
+      const alertBox = document.getElementById('services-alert');
+      const feedbackBox = document.getElementById('services-feedback');
+      const logsPanel = document.getElementById('logs-panel');
+      const logsTitle = document.getElementById('logs-title');
+      const logsMeta = document.getElementById('logs-meta');
+      const logsOutput = document.getElementById('logs-output');
+      const logsLines = document.getElementById('logs-lines');
+      const modal = document.getElementById('restart-modal');
+      const modalText = document.getElementById('restart-modal-text');
+
+      const showAlert = (msg) => {
+        if (!alertBox) return;
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      };
+      const showFeedback = (msg) => {
+        if (!feedbackBox) return;
+        feedbackBox.textContent = msg;
+        feedbackBox.classList.remove('hidden');
+      };
+      const clearBanners = () => {
+        alertBox?.classList.add('hidden');
+        feedbackBox?.classList.add('hidden');
+      };
+
+      const fetchLogs = async (target, id, name) => {
+        activeLogTarget = { target, id, name };
+        logsPanel?.classList.remove('hidden');
+        if (logsTitle) logsTitle.textContent = `Logs — ${name} (${target.toUpperCase()})`;
+        if (logsMeta) logsMeta.textContent = 'Carregando últimas linhas sanitizadas...';
+        if (logsOutput) logsOutput.textContent = '';
+
+        const count = logsLines?.value || '100';
+        try {
+          const res = await fetch(`/api/admin/services/${target}/${id}/logs?lines=${encodeURIComponent(count)}`);
+          const data = await res.json();
+          if (!res.ok) {
+            if (logsMeta) logsMeta.textContent = data?.detail || data?.message || `HTTP ${res.status}`;
+            return;
+          }
+          const lines = Array.isArray(data.lines) ? data.lines : [];
+          if (logsMeta) logsMeta.textContent = data.file ? `Arquivo: ${data.file} • ${lines.length} linhas` : data.message || 'Sem arquivo de log.';
+          if (logsOutput) logsOutput.textContent = lines.length ? lines.join('\n') : '(Nenhuma linha de log retornada)';
+        } catch {
+          if (logsMeta) logsMeta.textContent = 'Falha de rede ao consultar logs.';
+        }
+      };
+
+      const renderServices = () => {
+        if (!grid) return;
+        grid.innerHTML = '';
+        const list = cachedServices.filter((s) => currentFilter === 'all' || s.target === currentFilter);
+        if (list.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'horda-card rounded-2xl p-6 text-sm text-zinc-400';
+          empty.textContent = 'Nenhum serviço disponível neste filtro.';
+          grid.appendChild(empty);
+          return;
+        }
+
+        for (const svc of list) {
+          const card = document.createElement('article');
+          card.className = 'horda-card flex flex-col justify-between gap-4 rounded-2xl p-5';
+
+          const top = document.createElement('div');
+          top.className = 'flex items-start justify-between gap-3';
+          const info = document.createElement('div');
+          const nameEl = document.createElement('h3');
+          nameEl.className = 'font-display text-base font-bold text-white';
+          nameEl.textContent = svc.name;
+          const sub = document.createElement('p');
+          sub.className = 'mt-1 text-xs text-zinc-400';
+          const portLabel = svc.port ? `porta interna :${svc.port}` : 'container Docker';
+          const latencyLabel = svc.latency_ms != null ? ` • ${svc.latency_ms} ms` : '';
+          sub.textContent = `${svc.target.toUpperCase()} • ${portLabel}${latencyLabel}`;
+          info.append(nameEl, sub);
+
+          const badge = document.createElement('span');
+          const isOnline = svc.status === 'online';
+          const isDegraded = svc.status === 'degraded';
+          badge.className = isOnline
+            ? 'rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300'
+            : isDegraded
+              ? 'rounded-full bg-yellow-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-yellow-300'
+              : 'rounded-full bg-red-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-red-300';
+          badge.textContent = isOnline ? 'Online' : isDegraded ? 'Degradado' : 'Offline';
+          top.append(info, badge);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex flex-wrap gap-2';
+
+          const logsBtn = document.createElement('button');
+          logsBtn.type = 'button';
+          logsBtn.className = 'cursor-pointer rounded-lg border border-yellow-500/35 bg-obsidian px-3 py-1.5 text-xs font-semibold text-yellow-300 hover:bg-yellow-500/10';
+          logsBtn.textContent = 'Ver Logs';
+          logsBtn.addEventListener('click', () => fetchLogs(svc.target, svc.id, svc.name));
+
+          const restartBtn = document.createElement('button');
+          restartBtn.type = 'button';
+          const canRestart = svc.target === 'windows' || svc.restart_enabled === true;
+          restartBtn.disabled = !canRestart;
+          restartBtn.className = canRestart
+            ? 'cursor-pointer rounded-lg bg-red-600/90 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500'
+            : 'cursor-not-allowed rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-500';
+          restartBtn.textContent = canRestart ? 'Reiniciar' : 'Restart bloqueado (:ro)';
+          if (canRestart) {
+            restartBtn.addEventListener('click', () => {
+              pendingRestart = svc;
+              if (modalText) modalText.textContent = `Deseja reiniciar o serviço ${svc.name} no nó ${svc.target.toUpperCase()}?`;
+              modal?.showModal();
+            });
+          }
+
+          actions.append(logsBtn, restartBtn);
+          card.append(top, actions);
+          grid.appendChild(card);
+        }
+      };
+
+      const loadServices = async () => {
+        clearBanners();
+        try {
+          const res = await fetch('/api/admin/services', { headers: { Accept: 'application/json' } });
+          const data = await res.json();
+          if (!res.ok) {
+            cachedServices = [];
+            renderServices();
+            showAlert(data?.message || `Falha ao listar serviços (HTTP ${res.status}).`);
+            return;
+          }
+          cachedServices = [...(data.windows || []), ...(data.vps || [])];
+          if (data.windows_error) showAlert(data.windows_error);
+          else if (data.docker_error) showAlert(data.docker_error);
+          renderServices();
+        } catch {
+          showAlert('Falha de rede ao consultar /api/admin/services.');
+        }
+      };
+
+      document.querySelectorAll('.svc-filter').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.getAttribute('data-filter') || 'all';
+          document.querySelectorAll('.svc-filter').forEach((other) => {
+            const active = other === btn;
+            other.setAttribute('aria-pressed', String(active));
+            other.className = active
+              ? 'svc-filter cursor-pointer rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white'
+              : 'svc-filter cursor-pointer rounded-xl border border-white/10 bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-zinc-300';
+          });
+          renderServices();
+        });
+      });
+
+      document.getElementById('reload-services')?.addEventListener('click', loadServices);
+      document.getElementById('logs-refresh')?.addEventListener('click', () => {
+        if (activeLogTarget) fetchLogs(activeLogTarget.target, activeLogTarget.id, activeLogTarget.name);
+      });
+      logsLines?.addEventListener('change', () => {
+        if (activeLogTarget) fetchLogs(activeLogTarget.target, activeLogTarget.id, activeLogTarget.name);
+      });
+      document.getElementById('logs-copy')?.addEventListener('click', async () => {
+        if (!logsOutput?.textContent) return;
+        try {
+          await navigator.clipboard.writeText(logsOutput.textContent);
+          showFeedback('Logs copiados para a área de transferência.');
+        } catch {
+          showAlert('Permissão negada ao copiar para a área de transferência.');
+        }
+      });
+
+      modal?.addEventListener('cancel', () => {
+        pendingRestart = null;
+      });
+      document.getElementById('restart-cancel')?.addEventListener('click', () => {
+        pendingRestart = null;
+        modal?.close();
+      });
+      document.getElementById('restart-confirm')?.addEventListener('click', async () => {
+        if (!pendingRestart) return;
+        const targetSvc = pendingRestart;
+        pendingRestart = null;
+        modal?.close();
+        clearBanners();
+        try {
+          const res = await fetch(`/api/admin/services/${targetSvc.target}/${targetSvc.id}/restart`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: true }),
+          });
+          const data = await res.json();
+          if (!res.ok || data?.ok === false) {
+            showAlert(data?.detail || data?.message || `Falha ao reiniciar ${targetSvc.name}.`);
+            return;
+          }
+          showFeedback(data?.message || `${targetSvc.name} reiniciado com sucesso.`);
+          await loadServices();
+        } catch {
+          showAlert(`Erro de rede ao reiniciar ${targetSvc.name}.`);
+        }
+      });
+
+      loadServices();
+    })();
+  </script>
+</AdminLayout>

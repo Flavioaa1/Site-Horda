@@ -3,6 +3,7 @@ import '../styles/global.css';
 import SEOHead from '../components/SEOHead.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
+import CyberTiltScript from '../components/CyberTiltScript.astro';
 
 interface Props {
   title?: string;
@@ -21,24 +22,25 @@ const { title, description, image, noindex = false } = Astro.props;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-obsidian text-zinc-100 antialiased selection:bg-red-600/35 selection:text-yellow-200">
+  <body class="bg-obsidian text-zinc-100 antialiased selection:bg-cyan-400/25 selection:text-white">
     <a
       href="#conteudo"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-yellow-400 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-zinc-950"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-cyan-300 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-zinc-950"
     >
       Pular para o conteúdo principal
     </a>
 
     <Navbar />
 
-    <main id="conteudo">
+    <main id="conteudo" class="relative">
       <slot />
     </main>
 
     <Footer />
+    <CyberTiltScript />
   </body>
 </html>

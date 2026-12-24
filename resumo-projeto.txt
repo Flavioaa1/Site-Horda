@@ -1,0 +1,111 @@
+================================================================================
+RESUMO DO PROJETO — SITE HORDA
+================================================================================
+
+Objetivo:
+  Site estático de teste/vitrine profissional para o projeto Site Horda, com
+  identidade visual dark mode em obsidiana, vermelho carmesim e dourado, textos
+  em português centralizados em TypeScript e SEO técnico completo.
+
+Stack:
+  - Astro 7 (output: 'static')
+  - Tailwind CSS v4 (@tailwindcss/vite)
+  - TypeScript (strict)
+  - @astrojs/sitemap
+  - astro-robots-txt
+  - @astrojs/cloudflare + wrangler
+
+Links ativos:
+  - Produção (Cloudflare Workers / Pages): https://horda.site-horda.workers.dev
+  - Repositório GitHub:                    https://github.com/Flavioaa1/Site-Horda
+
+Diretório raiz local:
+  f:\Site horda
+
+================================================================================
+1. CÓDIGO-FONTE E ATIVOS VERSIONADOS (GIT)
+================================================================================
+
+f:\Site horda\
+├── astro.config.mjs       Configuração do Astro (site, sitemap, robots, tailwind, adaptador Cloudflare)
+├── wrangler.jsonc         Configuração do Wrangler / Cloudflare Workers (nome: "horda")
+├── package.json           Dependências e scripts npm do projeto
+├── package-lock.json      Lockfile de versões exatas das dependências
+├── tsconfig.json          Configuração do TypeScript (strict)
+├── .gitignore             Regras de arquivos/diretórios ignorados no Git
+│
+├── src/                   Código-fonte principal da aplicação
+│   ├── components/        Componentes modulares da interface e SEO
+│   │   ├── SEOHead.astro    title, description, canonical, Open Graph, Twitter Cards e Schema.org JSON-LD
+│   │   ├── Navbar.astro     Cabeçalho fixo com menu mobile acessível
+│   │   ├── Hero.astro       Seção principal com dois CTAs e métricas
+│   │   ├── Features.astro   Grade de 6 diferenciais técnicos
+│   │   ├── About.astro      Sobre o projeto, 3 pilares e resumo da stack
+│   │   ├── FAQ.astro        Perguntas frequentes em <details>/<summary>
+│   │   ├── Contact.astro    Canais de contato e formulário com validação no cliente
+│   │   └── Footer.astro     Rodapé com links de navegação e status
+│   │
+│   ├── data/              Conteúdo centralizado e tipado
+│   │   └── site.ts          Textos, links, FAQs, metadados e URLs
+│   │
+│   ├── layouts/           Estrutura base compartilhada pelas páginas
+│   │   └── BaseLayout.astro HTML base, fontes, skip-link, Navbar, <main> e Footer
+│   │
+│   ├── pages/             Rotas do site
+│   │   ├── index.astro      Página inicial (/)
+│   │   └── 404.astro        Página de erro (/404) com noindex
+│   │
+│   └── styles/            Folhas de estilo globais
+│       └── global.css       Tailwind CSS v4, tokens da paleta e classes utilitárias
+│
+└── public/                Arquivos estáticos copiados diretamente para o build
+    ├── _headers           Cabeçalhos de segurança HTTP e políticas de cache na Cloudflare
+    ├── favicon.svg        Ícone SVG do site
+    ├── og-image.svg       Imagem SVG para preview social (Open Graph / Twitter)
+    └── .assetsignore      Exclusões de ativos geradas pelo adaptador Cloudflare
+
+================================================================================
+2. DIRETÓRIOS GERADOS AUTOMATICAMENTE / INFRAESTRUTURA LOCAL (IGNORADOS NO GIT)
+================================================================================
+
+├── dist/                  Saída compilada gerada por `npm run build`
+│   ├── client/            Arquivos estáticos finais publicados
+│   │   ├── _astro/        CSS empacotado com hash imutável
+│   │   ├── .assetsignore  Exclusões de ativos para upload
+│   │   ├── _headers       Cópia dos cabeçalhos de segurança e cache
+│   │   ├── 404.html       Página de erro compilada
+│   │   ├── favicon.svg    Favicon copiado
+│   │   ├── index.html     Página inicial compilada
+│   │   ├── og-image.svg   Imagem Open Graph copiada
+│   │   ├── robots.txt     Arquivo gerado por astro-robots-txt
+│   │   ├── sitemap-0.xml  Sitemap das páginas gerado por @astrojs/sitemap
+│   │   ├── sitemap-index.xml Índice de sitemaps
+│   │   └── wrangler.json  Configuração redirecionada do Wrangler para deploy
+│   └── server/            Entrypoint gerado pelo adaptador @astrojs/cloudflare
+│
+├── .astro/                Tipos TypeScript e metadados gerados pelo Astro
+│   ├── collections/
+│   └── integrations/
+│       └── _astrojs_cloudflare/
+│           └── cloudflare.d.ts
+│
+├── .wrangler/             Cache, estado local do Miniflare e configuração de deploy
+│   ├── deploy/
+│   │   └── config.json
+│   ├── state/
+│   │   └── v3/            Bancos locais SQLite (cache, d1, flagship, images, kv, observability, r2)
+│   └── tmp/
+│
+├── node_modules/          Dependências instaladas pelo npm
+│
+└── .git/                  Histórico e configuração do repositório Git (remoto origin)
+
+================================================================================
+3. SCRIPTS ÚTEIS (package.json)
+================================================================================
+
+- npm run dev      Inicia o servidor local de desenvolvimento (Astro)
+- npm run build    Compila o projeto para a pasta dist/
+- npm run preview  Executa build e inicia prévia local via wrangler dev
+- npm run check    Executa verificação com astro check
+- npm run deploy   Executa build e publica diretamente na Cloudflare (wrangler deploy)

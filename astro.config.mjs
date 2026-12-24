@@ -10,9 +10,17 @@ export default defineConfig({
   output: 'static',
 
   integrations: [
-    sitemap(),
+    sitemap({
+      filter: (page) => !page.includes('/admin'),
+    }),
     robotsTxt({
-      policy: [{ userAgent: '*', allow: '/' }],
+      policy: [
+        {
+          userAgent: '*',
+          allow: '/',
+          disallow: ['/admin', '/api/admin'],
+        },
+      ],
       sitemap: true,
     }),
   ],

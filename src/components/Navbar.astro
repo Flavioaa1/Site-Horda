@@ -2,32 +2,35 @@
 import { navLinks, siteConfig } from '../data/site';
 ---
 
-<header class="sticky top-0 z-50 border-b border-white/10 bg-obsidian/85 backdrop-blur-md">
+<header class="sticky top-0 z-50 border-b border-cyan-400/20 bg-obsidian/80 backdrop-blur-xl">
   <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
     <a
       href="/"
-      class="group inline-flex items-center gap-2.5 text-zinc-100 transition-colors hover:text-yellow-400"
+      class="group inline-flex items-center gap-3 text-zinc-100 transition-colors hover:text-cyan-300"
       aria-label={`${siteConfig.name} — Página inicial`}
     >
       <span
-        class="flex h-9 w-9 items-center justify-center rounded-lg border border-yellow-500/35 bg-surface-elevated shadow-sm transition-colors group-hover:border-red-500/60"
+        class="relative flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/40 bg-surface-elevated shadow-[0_0_18px_-4px_rgba(0,240,255,0.45)] transition-all group-hover:border-pink-500/70 group-hover:shadow-[0_0_22px_-4px_rgba(255,30,86,0.65)]"
       >
         <svg class="h-5 w-5" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <path d="M14 14H23V27H41V14H50V50H41V35H23V50H14V14Z" fill="#EF4444" />
-          <path d="M29 21L32 14L35 21L32 25L29 21Z" fill="#EAB308" />
+          <path d="M14 14H23V27H41V14H50V50H41V35H23V50H14V14Z" fill="#FF1E56" />
+          <path d="M29 21L32 14L35 21L32 25L29 21Z" fill="#00F0FF" />
         </svg>
       </span>
-      <span class="font-display text-lg font-bold tracking-wider text-white">
-        {siteConfig.shortName}
+      <span class="flex flex-col leading-none">
+        <span class="font-display text-lg font-bold tracking-[0.14em] text-white">
+          {siteConfig.shortName}
+        </span>
+        <span class="cyber-hud-tag mt-0.5 text-[9px] text-cyan-300/80">NODE // ONLINE</span>
       </span>
     </a>
 
-    <nav class="hidden items-center gap-8 md:flex" aria-label="Navegação principal">
+    <nav class="hidden items-center gap-7 md:flex" aria-label="Navegação principal">
       {
         navLinks.map((link) => (
           <a
             href={link.href}
-            class="text-sm font-medium text-zinc-300 transition-colors hover:text-yellow-400"
+            class="font-mono text-xs font-medium tracking-wider text-zinc-300 uppercase transition-colors hover:text-cyan-300"
           >
             {link.label}
           </a>
@@ -38,7 +41,7 @@ import { navLinks, siteConfig } from '../data/site';
     <div class="flex items-center gap-3">
       <a
         href="/#contato"
-        class="hidden rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-red-600/25 transition-all hover:bg-red-500 sm:inline-flex"
+        class="cyber-btn-primary hidden px-5 py-2 font-mono text-xs font-semibold tracking-wider uppercase sm:inline-flex"
       >
         Testar agora
       </a>
@@ -46,7 +49,7 @@ import { navLinks, siteConfig } from '../data/site';
       <button
         type="button"
         id="mobile-menu-toggle"
-        class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-surface-elevated text-zinc-200 transition-colors hover:border-yellow-500/40 hover:text-yellow-400 md:hidden"
+        class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-cyan-400/30 bg-surface-elevated text-cyan-200 transition-colors hover:border-pink-500/60 hover:text-white md:hidden"
         aria-expanded="false"
         aria-controls="mobile-menu"
         aria-label="Abrir menu de navegação"
@@ -61,9 +64,11 @@ import { navLinks, siteConfig } from '../data/site';
     </div>
   </div>
 
+  <div class="cyber-divider w-full" aria-hidden="true"></div>
+
   <div
     id="mobile-menu"
-    class="hidden border-t border-white/10 bg-surface px-4 py-4 md:hidden"
+    class="hidden border-t border-cyan-400/15 bg-surface/95 px-4 py-4 backdrop-blur-xl md:hidden"
     aria-label="Menu mobile"
   >
     <div class="flex flex-col gap-2">
@@ -72,7 +77,7 @@ import { navLinks, siteConfig } from '../data/site';
           <a
             href={link.href}
             data-mobile-link
-            class="rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-200 transition-colors hover:bg-white/5 hover:text-yellow-400"
+            class="rounded-lg border border-transparent px-3 py-2.5 font-mono text-xs font-medium tracking-wider text-zinc-200 uppercase transition-colors hover:border-cyan-400/25 hover:bg-cyan-400/10 hover:text-cyan-300"
           >
             {link.label}
           </a>
@@ -81,7 +86,7 @@ import { navLinks, siteConfig } from '../data/site';
       <a
         href="/#contato"
         data-mobile-link
-        class="mt-2 inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-500"
+        class="cyber-btn-primary mt-2 inline-flex items-center justify-center px-4 py-2.5 font-mono text-xs font-semibold tracking-wider uppercase"
       >
         Testar agora
       </a>

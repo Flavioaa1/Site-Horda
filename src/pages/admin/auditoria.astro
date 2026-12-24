@@ -1,0 +1,204 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+export const prerender = false;
+---
+
+<AdminLayout title="Auditoria" activeNav="audit">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold tracking-widest text-yellow-400 uppercase">Checklist de Segurança & Integridade</p>
+      <p class="mt-1 text-sm text-zinc-400">
+        Verifica unidade T:, save_path vazio, plugins duplicados no Jellyfin, conflitos de Firewall, isolamento de H:\Streams e portas Docker na VPS.
+      </p>
+    </div>
+
+    <button
+      id="run-audit"
+      type="button"
+      class="inline-flex cursor-pointer items-center justify-center rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500"
+    >
+      Executar Auditoria
+    </button>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="horda-card rounded-2xl p-5">
+      <p class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Aprovados (OK)</p>
+      <p id="audit-ok" class="mt-2 font-display text-3xl font-bold text-emerald-400">—</p>
+    </div>
+    <div class="horda-card rounded-2xl p-5">
+      <p class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Atenção</p>
+      <p id="audit-warn" class="mt-2 font-display text-3xl font-bold text-yellow-400">—</p>
+    </div>
+    <div class="horda-card rounded-2xl p-5">
+      <p class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Críticos</p>
+      <p id="audit-critical" class="mt-2 font-display text-3xl font-bold text-red-400">—</p>
+    </div>
+  </div>
+
+  <div id="audit-alert" class="hidden rounded-2xl border border-red-500/40 bg-red-600/15 px-5 py-4 text-sm text-red-100" role="alert"></div>
+  <div id="audit-feedback" class="hidden rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100" role="status"></div>
+
+  <div id="audit-list" class="space-y-4">
+    <div class="horda-card rounded-2xl p-6 text-sm text-zinc-400">Carregando resultados da auditoria...</div>
+  </div>
+
+  <dialog id="remediate-modal" aria-labelledby="remediate-modal-title" class="m-auto w-full max-w-md rounded-2xl border border-white/15 bg-surface p-6 text-zinc-100 backdrop:bg-black/75">
+    <h3 id="remediate-modal-title" class="font-display text-lg font-bold text-white">Confirmar correção segura</h3>
+    <p id="remediate-text" class="mt-2 text-sm text-zinc-300"></p>
+    <p class="mt-3 rounded-xl border border-yellow-500/35 bg-yellow-500/10 p-3 text-xs text-yellow-200">
+      Um snapshot de backup será criado antes de qualquer alteração. Nenhuma mídia é apagada automaticamente.
+    </p>
+    <div class="mt-6 flex justify-end gap-3">
+      <button id="remediate-cancel" type="button" class="cursor-pointer rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-zinc-200">
+        Cancelar
+      </button>
+      <button id="remediate-confirm" type="button" class="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500">
+        Aplicar correção
+      </button>
+    </div>
+  </dialog>
+
+  <script is:inline>
+    (() => {
+      const listEl = document.getElementById('audit-list');
+      const alertBox = document.getElementById('audit-alert');
+      const feedbackBox = document.getElementById('audit-feedback');
+      const modal = document.getElementById('remediate-modal');
+      const modalText = document.getElementById('remediate-text');
+      let pendingCheck = null;
+
+      const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(val);
+      };
+      const showAlert = (msg) => {
+        if (!alertBox) return;
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      };
+      const showFeedback = (msg) => {
+        if (!feedbackBox) return;
+        feedbackBox.textContent = msg;
+        feedbackBox.classList.remove('hidden');
+      };
+
+      const renderChecks = (checks) => {
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        if (!Array.isArray(checks) || checks.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'horda-card rounded-2xl p-6 text-sm text-zinc-400';
+          empty.textContent = 'Nenhum item de auditoria retornado.';
+          listEl.appendChild(empty);
+          return;
+        }
+
+        for (const check of checks) {
+          const card = document.createElement('article');
+          card.className = 'horda-card rounded-2xl p-5';
+
+          const header = document.createElement('div');
+          header.className = 'flex flex-wrap items-center justify-between gap-3';
+          const title = document.createElement('h3');
+          title.className = 'font-display text-base font-bold text-white';
+          title.textContent = check.title;
+
+          const badge = document.createElement('span');
+          const sev = check.severity;
+          badge.className =
+            sev === 'ok'
+              ? 'rounded-full bg-emerald-500/15 px-3 py-0.5 text-[11px] font-semibold text-emerald-300 uppercase'
+              : sev === 'warn'
+                ? 'rounded-full bg-yellow-500/15 px-3 py-0.5 text-[11px] font-semibold text-yellow-300 uppercase'
+                : 'rounded-full bg-red-500/15 px-3 py-0.5 text-[11px] font-semibold text-red-300 uppercase';
+          badge.textContent = sev === 'ok' ? 'OK' : sev === 'warn' ? 'Atenção' : 'Crítico';
+          header.append(title, badge);
+
+          const summary = document.createElement('p');
+          summary.className = 'mt-2 text-sm text-zinc-200';
+          summary.textContent = check.summary;
+
+          const details = document.createElement('p');
+          details.className = 'mt-1.5 text-xs leading-relaxed text-zinc-400';
+          details.textContent = check.details;
+
+          card.append(header, summary, details);
+
+          if (check.remediable) {
+            const actionWrap = document.createElement('div');
+            actionWrap.className = 'mt-4';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cursor-pointer rounded-xl border border-yellow-500/40 bg-yellow-500/10 px-4 py-2 text-xs font-semibold text-yellow-300 hover:bg-yellow-500/20';
+            btn.textContent = check.remediation_label || 'Corrigir';
+            btn.addEventListener('click', () => {
+              pendingCheck = check;
+              if (modalText) modalText.textContent = `Executar "${btn.textContent}" para: ${check.title}?`;
+              modal?.showModal();
+            });
+            actionWrap.appendChild(btn);
+            card.appendChild(actionWrap);
+          }
+
+          listEl.appendChild(card);
+        }
+      };
+
+      const loadAudit = async () => {
+        alertBox?.classList.add('hidden');
+        feedbackBox?.classList.add('hidden');
+        try {
+          const res = await fetch('/api/admin/audit', { headers: { Accept: 'application/json' } });
+          const data = await res.json();
+          if (!res.ok) {
+            setText('audit-ok', '—');
+            setText('audit-warn', '—');
+            setText('audit-critical', '—');
+            renderChecks([]);
+            showAlert(data?.message || `Falha ao executar auditoria (HTTP ${res.status}).`);
+            return;
+          }
+          setText('audit-ok', data.summary?.ok ?? 0);
+          setText('audit-warn', data.summary?.warn ?? 0);
+          setText('audit-critical', data.summary?.critical ?? 0);
+          if (data.windows_error) showAlert(data.windows_error);
+          renderChecks(data.checks || []);
+        } catch {
+          showAlert('Falha de rede ao consultar /api/admin/audit.');
+        }
+      };
+
+      document.getElementById('run-audit')?.addEventListener('click', loadAudit);
+      document.getElementById('remediate-cancel')?.addEventListener('click', () => {
+        pendingCheck = null;
+        modal?.close();
+      });
+      document.getElementById('remediate-confirm')?.addEventListener('click', async () => {
+        if (!pendingCheck) return;
+        const target = pendingCheck;
+        pendingCheck = null;
+        modal?.close();
+        try {
+          const res = await fetch(`/api/admin/audit/remediate/${target.id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: true }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showAlert(data?.detail || data?.message || 'Falha ao aplicar correção.');
+            return;
+          }
+          showFeedback(data?.message || 'Correção aplicada com sucesso.');
+          await loadAudit();
+        } catch {
+          showAlert('Erro de rede ao aplicar correção.');
+        }
+      });
+
+      loadAudit();
+    })();
+  </script>
+</AdminLayout>

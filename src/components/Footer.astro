@@ -4,18 +4,18 @@ import { footerData, navLinks, siteConfig } from '../data/site';
 const currentYear = new Date().getFullYear();
 ---
 
-<footer class="border-t border-white/10 bg-obsidian py-12">
+<footer class="border-t border-cyan-400/20 bg-obsidian py-12">
   <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
     <div class="flex flex-col justify-between gap-8 md:flex-row md:items-center">
       <div class="max-w-md">
         <a href="/" class="inline-flex items-center gap-2.5 text-white">
-          <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-yellow-500/35 bg-surface-elevated">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-400/40 bg-surface-elevated shadow-[0_0_16px_-4px_rgba(0,240,255,0.45)]">
             <svg class="h-4 w-4" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <path d="M14 14H23V27H41V14H50V50H41V35H23V50H14V14Z" fill="#EF4444" />
-              <path d="M29 21L32 14L35 21L32 25L29 21Z" fill="#EAB308" />
+              <path d="M14 14H23V27H41V14H50V50H41V35H23V50H14V14Z" fill="#FF1E56" />
+              <path d="M29 21L32 14L35 21L32 25L29 21Z" fill="#00F0FF" />
             </svg>
           </span>
-          <span class="font-display text-base font-bold tracking-wider">{siteConfig.shortName}</span>
+          <span class="font-display text-base font-bold tracking-[0.14em]">{siteConfig.shortName}</span>
         </a>
         <p class="mt-3 text-sm leading-relaxed text-zinc-400">
           {footerData.summary}
@@ -25,7 +25,7 @@ const currentYear = new Date().getFullYear();
       <nav class="flex flex-wrap gap-6" aria-label="Links do rodapé">
         {
           navLinks.map((link) => (
-            <a href={link.href} class="text-sm text-zinc-400 transition-colors hover:text-yellow-400">
+            <a href={link.href} class="font-mono text-xs tracking-wider text-zinc-400 uppercase transition-colors hover:text-cyan-300">
               {link.label}
             </a>
           ))
@@ -34,17 +34,19 @@ const currentYear = new Date().getFullYear();
           href={siteConfig.githubUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="text-sm text-zinc-400 transition-colors hover:text-yellow-400"
+          class="font-mono text-xs tracking-wider text-zinc-400 uppercase transition-colors hover:text-pink-400"
         >
           GitHub
         </a>
       </nav>
     </div>
 
-    <div class="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center">
+    <div class="cyber-divider my-8 w-full" aria-hidden="true"></div>
+
+    <div class="flex flex-col items-start justify-between gap-4 text-xs text-zinc-400 sm:flex-row sm:items-center">
       <p>&copy; {currentYear} {siteConfig.name}. Todos os direitos reservados.</p>
-      <p class="inline-flex items-center gap-2 text-zinc-400">
-        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+      <p class="inline-flex items-center gap-2 font-mono text-[11px] text-cyan-300/90">
+        <span class="h-2 w-2 animate-pulse rounded-full bg-cyan-400 shadow-[0_0_8px_#00f0ff]"></span>
         <span>{footerData.statusLabel}</span>
       </p>
     </div>

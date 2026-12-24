@@ -1,0 +1,233 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+export const prerender = false;
+
+const namingSchemes = [
+  {
+    title: 'Filmes (Radarr)',
+    folder: '{Movie CleanTitle} ({Release Year})',
+    file: '{Movie CleanTitle} ({Release Year}) - {Quality Full} {[MediaInfo 3D]}{[MediaInfo VideoDynamicRangeType]}{[MediaInfo VideoBitDepth]bit}{[MediaInfo VideoCodec]}{[MediaInfo AudioCodec]}',
+  },
+  {
+    title: 'Séries (Sonarr — Standard)',
+    folder: '{Series TitleYear} / Season {season:00}',
+    file: '{Series TitleYear} - S{season:00}E{episode:00} - {Episode CleanTitle} [{Quality Full} {MediaInfo VideoCodec} {MediaInfo AudioCodec}]',
+  },
+  {
+    title: 'Padrão de Isolamento & Hardlinks',
+    folder: 'Downloads ativos em E:\\Torrent • Bibliotecas curadas em H:\\Streams',
+    file: 'Nunca configurar save_path do qBittorrent dentro de H:\\Streams.',
+  },
+];
+---
+
+<AdminLayout title="Configurações & Backups" activeNav="settings">
+  <section class="space-y-4">
+    <div>
+      <p class="text-xs font-semibold tracking-widest text-yellow-400 uppercase">Padrão de Organização</p>
+      <h2 class="mt-1 font-display text-xl font-bold text-white">Naming Schemes recomendados</h2>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4">
+      {
+        namingSchemes.map((scheme) => (
+          <article class="horda-card rounded-2xl p-5">
+            <h3 class="font-display text-base font-bold text-white">{scheme.title}</h3>
+            <div class="mt-3 space-y-2.5 text-xs">
+              <div class="rounded-xl border border-white/10 bg-obsidian/80 p-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-yellow-300">Pasta</span>
+                  <button
+                    type="button"
+                    data-copy={scheme.folder}
+                    class="copy-btn cursor-pointer rounded-md border border-white/15 px-2 py-0.5 text-[11px] text-zinc-300 hover:border-yellow-400 hover:text-yellow-300"
+                  >
+                    Copiar
+                  </button>
+                </div>
+                <p class="mt-1 font-mono break-all text-zinc-200">{scheme.folder}</p>
+              </div>
+              <div class="rounded-xl border border-white/10 bg-obsidian/80 p-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-yellow-300">Arquivo / Regra</span>
+                  <button
+                    type="button"
+                    data-copy={scheme.file}
+                    class="copy-btn cursor-pointer rounded-md border border-white/15 px-2 py-0.5 text-[11px] text-zinc-300 hover:border-yellow-400 hover:text-yellow-300"
+                  >
+                    Copiar
+                  </button>
+                </div>
+                <p class="mt-1 font-mono break-all text-zinc-200">{scheme.file}</p>
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="space-y-4">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-semibold tracking-widest text-yellow-400 uppercase">Snapshots de Configuração</p>
+        <h2 class="mt-1 font-display text-xl font-bold text-white">Backups em H:\MediaCenter\backups\</h2>
+      </div>
+      <div class="flex gap-2">
+        <button
+          id="reload-backups"
+          type="button"
+          class="cursor-pointer rounded-xl border border-yellow-500/40 bg-surface-elevated px-4 py-2 text-xs font-semibold text-yellow-300 hover:bg-yellow-500/10"
+        >
+          Atualizar lista
+        </button>
+        <button
+          id="create-backup"
+          type="button"
+          class="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500"
+        >
+          Criar Backup Agora
+        </button>
+      </div>
+    </div>
+
+    <div id="backup-alert" class="hidden rounded-2xl border border-red-500/40 bg-red-600/15 px-5 py-4 text-sm text-red-100" role="alert"></div>
+    <div id="backup-feedback" class="hidden rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100" role="status"></div>
+
+    <div class="horda-card overflow-x-auto rounded-2xl">
+      <table class="min-w-full divide-y divide-white/10 text-left text-xs">
+        <thead class="bg-obsidian/70 text-zinc-400 uppercase">
+          <tr>
+            <th scope="col" class="px-5 py-3 font-semibold">Arquivo</th>
+            <th scope="col" class="px-5 py-3 font-semibold">Data</th>
+            <th scope="col" class="px-5 py-3 font-semibold">Tamanho</th>
+            <th scope="col" class="px-5 py-3 font-semibold">SHA-256</th>
+          </tr>
+        </thead>
+        <tbody id="backups-tbody" class="divide-y divide-white/10 text-zinc-200">
+          <tr>
+            <td colspan="4" class="px-5 py-6 text-zinc-400">Carregando snapshots...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const tbody = document.getElementById('backups-tbody');
+      const alertBox = document.getElementById('backup-alert');
+      const feedbackBox = document.getElementById('backup-feedback');
+      const createBtn = document.getElementById('create-backup');
+
+      const showAlert = (msg) => {
+        if (!alertBox) return;
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      };
+      const showFeedback = (msg) => {
+        if (!feedbackBox) return;
+        feedbackBox.textContent = msg;
+        feedbackBox.classList.remove('hidden');
+      };
+      const formatSize = (bytes) => {
+        const b = Number(bytes) || 0;
+        if (b < 1024) return `${b} B`;
+        if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+        return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+      };
+
+      const renderRows = (backups) => {
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        if (!Array.isArray(backups) || backups.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 4;
+          td.className = 'px-5 py-6 text-zinc-400';
+          td.textContent = 'Nenhum snapshot encontrado ainda.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        for (const item of backups) {
+          const tr = document.createElement('tr');
+          const tdFile = document.createElement('td');
+          tdFile.className = 'px-5 py-3.5 font-mono text-white';
+          tdFile.textContent = item.filename;
+          const tdDate = document.createElement('td');
+          tdDate.className = 'px-5 py-3.5 text-zinc-300';
+          tdDate.textContent = item.created_at ? new Date(item.created_at).toLocaleString('pt-BR') : '—';
+          const tdSize = document.createElement('td');
+          tdSize.className = 'px-5 py-3.5 text-zinc-300';
+          tdSize.textContent = formatSize(item.size_bytes);
+          const tdHash = document.createElement('td');
+          tdHash.className = 'px-5 py-3.5 font-mono text-[11px] text-zinc-400';
+          tdHash.textContent = (item.sha256 || '').slice(0, 16) + ((item.sha256 || '').length > 16 ? '…' : '');
+          tdHash.title = item.sha256 || '';
+          tr.append(tdFile, tdDate, tdSize, tdHash);
+          tbody.appendChild(tr);
+        }
+      };
+
+      const loadBackups = async () => {
+        alertBox?.classList.add('hidden');
+        try {
+          const res = await fetch('/api/admin/backups', { headers: { Accept: 'application/json' } });
+          const data = await res.json();
+          if (!res.ok) {
+            renderRows([]);
+            showAlert(data?.detail || data?.message || `Falha ao listar backups (HTTP ${res.status}).`);
+            return;
+          }
+          renderRows(data.backups || []);
+        } catch {
+          showAlert('Falha de rede ao consultar /api/admin/backups.');
+        }
+      };
+
+      createBtn?.addEventListener('click', async () => {
+        alertBox?.classList.add('hidden');
+        feedbackBox?.classList.add('hidden');
+        createBtn.setAttribute('disabled', 'true');
+        createBtn.textContent = 'Gerando snapshot...';
+        try {
+          const res = await fetch('/api/admin/backups', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: true }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showAlert(data?.detail || data?.message || 'Erro ao gerar backup.');
+            return;
+          }
+          showFeedback(`Snapshot criado: ${data.backup?.filename || 'OK'}`);
+          await loadBackups();
+        } catch {
+          showAlert('Erro de rede ao criar snapshot.');
+        } finally {
+          createBtn.removeAttribute('disabled');
+          createBtn.textContent = 'Criar Backup Agora';
+        }
+      });
+
+      document.getElementById('reload-backups')?.addEventListener('click', loadBackups);
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const text = btn.getAttribute('data-copy') || '';
+          if (!text) return;
+          try {
+            await navigator.clipboard.writeText(text);
+            showFeedback('Naming scheme copiado para a área de transferência.');
+          } catch {
+            showAlert('Permissão negada ao copiar para a área de transferência.');
+          }
+        });
+      });
+
+      loadBackups();
+    })();
+  </script>
+</AdminLayout>

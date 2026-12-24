@@ -48,7 +48,7 @@ export const heroData = {
   titleAccent: 'velocidade extrema',
   titleEnd: 'na web moderna.',
   subtitle:
-    'Uma vitrine de testes construída com arquitetura estática em Astro, design escuro em carmesim e dourado, SEO técnico completo e distribuição global na borda.',
+    'Uma vitrine de testes construída com arquitetura estática em Astro, interface 3D cyberpunk neon, SEO técnico completo e distribuição global na borda.',
   primaryCta: {
     label: 'Começar agora',
     href: '#contato',
@@ -80,7 +80,7 @@ export const featuresData = {
     {
       title: 'Identidade Visual Modular',
       description:
-        'Paleta escura em obsidiana, vermelho carmesim e dourado com tokens organizados no Tailwind CSS para evoluir o tema sem retrabalho.',
+        'Design 3D cyberpunk em obsidiana, ciano neon, carmesim e dourado com tokens organizados no Tailwind CSS para evoluir o tema sem retrabalho.',
       tag: 'Design System',
       icon: 'layers',
     },
@@ -147,7 +147,7 @@ export const aboutData = {
     { label: 'Framework', value: 'Astro (Static Output)' },
     { label: 'Estilização', value: 'Tailwind CSS v4' },
     { label: 'Tipagem', value: 'TypeScript Strict' },
-    { label: 'Hospedagem', value: 'Cloudflare Pages' },
+    { label: 'Hospedagem', value: 'Cloudflare Workers' },
     { label: 'Repositório', value: 'GitHub (branch main)' },
   ],
 } as const;
@@ -230,8 +230,8 @@ export const contactData = {
 
 export const footerData = {
   summary:
-    'Base web moderna em Astro com identidade escura carmesim e dourado, preparada para entrega estática em borda.',
-  statusLabel: 'Build estático ativo • Cloudflare Pages',
+    'Base web moderna em Astro com interface 3D cyberpunk, preparada para entrega estática e proteção na borda.',
+  statusLabel: 'Build ativo • Cloudflare Workers',
 } as const;
 
 export const notFoundData = {

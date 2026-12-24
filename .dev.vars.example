@@ -1,0 +1,25 @@
+# Copie este arquivo para `.dev.vars` (ignorado pelo Git) para testes locais.
+# Em produção, grave cada valor como secret do Worker com `npx wrangler secret put <NOME>`.
+
+# Domínio do seu time no Cloudflare Zero Trust (sem barra no final)
+CF_ACCESS_TEAM_DOMAIN=https://seu-team.cloudflareaccess.com
+
+# Application Audience (AUD) Tag gerada na aplicação Access que protege /admin* e /api/admin*
+CF_ACCESS_AUD=CHANGE_ME_APPLICATION_AUD_TAG
+
+# Lista de e-mails autorizados separados por vírgula (camada extra além da política do Access)
+ADMIN_ALLOWED_EMAILS=seu-email@dominio.com
+
+# URL privada do orquestrador na VPS (ex.: hostname publicado via Cloudflare Tunnel com Access Service Auth)
+# NUNCA aponte diretamente para IPs Tailscale a partir da borda pública.
+ADMIN_API_BASE_URL=https://orchestrator-privado.seu-dominio.com
+
+# Bearer token compartilhado exclusivamente entre o Worker (secret) e o vps-orchestrator (.env na VPS)
+ADMIN_API_TOKEN=CHANGE_ME_ORCHESTRATOR_BEARER_TOKEN
+
+# Opcional: Service Token do Cloudflare Access caso o túnel do orquestrador também exija Service Auth
+CF_ACCESS_SERVICE_CLIENT_ID=
+CF_ACCESS_SERVICE_CLIENT_SECRET=
+
+# SOMENTE para prévia visual em `npm run dev` (import.meta.env.DEV === true). Ignorado em produção.
+ADMIN_DEV_BYPASS=false

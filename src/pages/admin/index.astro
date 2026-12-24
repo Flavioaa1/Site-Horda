@@ -1,0 +1,336 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+
+export const prerender = false;
+---
+
+<AdminLayout title="Visão Geral" activeNav="overview">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold tracking-widest text-yellow-400 uppercase">Telemetria Unificada</p>
+      <p class="mt-1 text-sm text-zinc-400">
+        Saúde do nó Windows (mídia & downloads) e da VPS Ubuntu (serviços web e orquestração) via Tailscale.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
+        <input id="auto-refresh" type="checkbox" checked class="accent-red-600" />
+        <span>Auto-atualizar (30s)</span>
+      </label>
+      <button
+        id="refresh-overview"
+        type="button"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-500"
+      >
+        <span>Atualizar agora</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="overview-alert" class="hidden rounded-2xl border border-red-500/40 bg-red-600/15 px-5 py-4 text-sm text-red-100" role="alert"></div>
+
+  <div class="cyber-scene grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-2xl p-5">
+      <p class="cyber-hud-tag text-[10px] font-semibold text-cyan-300">Nó Windows</p>
+      <p id="win-node-status" class="mt-2 font-display text-2xl font-bold text-zinc-200">—</p>
+      <p id="win-services-summary" class="mt-1 text-xs text-zinc-400">Aguardando leitura</p>
+    </div>
+
+    <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-2xl p-5">
+      <p class="cyber-hud-tag text-[10px] font-semibold text-cyan-300">Nó VPS Ubuntu</p>
+      <p id="vps-node-status" class="mt-2 font-display text-2xl font-bold text-zinc-200">—</p>
+      <p id="vps-services-summary" class="mt-1 text-xs text-zinc-400">Aguardando leitura</p>
+    </div>
+
+    <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-2xl p-5">
+      <p class="cyber-hud-tag text-[10px] font-semibold text-pink-400">Latência Tailscale</p>
+      <p id="tailscale-latency" class="mt-2 font-display text-2xl font-bold text-yellow-400">—</p>
+      <p class="mt-1 text-xs text-zinc-400">RTT VPS → Windows</p>
+    </div>
+
+    <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-2xl p-5">
+      <p class="cyber-hud-tag text-[10px] font-semibold text-zinc-400">Última leitura</p>
+      <p id="last-updated" class="mt-2 font-display text-lg font-bold text-white">—</p>
+      <p class="mt-1 text-xs text-zinc-400">Sem VPN P2P externa</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <section class="horda-card rounded-2xl p-6">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-bold text-white">Recursos do PC Windows</h2>
+        <span class="rounded-full border border-yellow-500/30 bg-yellow-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-yellow-300">
+          CPU / RAM / GPU
+        </span>
+      </div>
+
+      <div class="mt-5 space-y-4">
+        <div>
+          <div class="flex justify-between text-xs text-zinc-300">
+            <span>CPU</span>
+            <span id="win-cpu-label">—</span>
+          </div>
+          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+            <div id="win-cpu-bar" class="h-full rounded-full bg-red-500 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs text-zinc-300">
+            <span>Memória RAM</span>
+            <span id="win-ram-label">—</span>
+          </div>
+          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+            <div id="win-ram-bar" class="h-full rounded-full bg-yellow-400 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-white/10 bg-obsidian/70 p-4">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-zinc-200">GPU / NVENC</p>
+            <span id="win-gpu-temp" class="text-xs font-semibold text-yellow-300">—</span>
+          </div>
+          <p id="win-gpu-details" class="mt-1.5 text-xs text-zinc-400">Sem telemetria de GPU ainda.</p>
+        </div>
+      </div>
+
+      <h3 class="mt-6 text-xs font-semibold tracking-wider text-zinc-400 uppercase">Discos monitorados (C:, E:, H:)</h3>
+      <div id="win-disks" class="mt-3 space-y-3 text-xs text-zinc-400">
+        <p>Nenhum dado carregado.</p>
+      </div>
+    </section>
+
+    <section class="horda-card rounded-2xl p-6">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-bold text-white">Recursos da VPS Ubuntu</h2>
+        <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+          Docker Stack
+        </span>
+      </div>
+
+      <div class="mt-5 space-y-4">
+        <div>
+          <div class="flex justify-between text-xs text-zinc-300">
+            <span>CPU</span>
+            <span id="vps-cpu-label">—</span>
+          </div>
+          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+            <div id="vps-cpu-bar" class="h-full rounded-full bg-red-500 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs text-zinc-300">
+            <span>Memória RAM</span>
+            <span id="vps-ram-label">—</span>
+          </div>
+          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+            <div id="vps-ram-bar" class="h-full rounded-full bg-yellow-400 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs text-zinc-300">
+            <span>Disco (/)</span>
+            <span id="vps-disk-label">—</span>
+          </div>
+          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
+            <div id="vps-disk-bar" class="h-full rounded-full bg-emerald-400 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="mt-6 text-xs font-semibold tracking-wider text-zinc-400 uppercase">Containers monitorados</h3>
+      <div id="vps-containers" class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <p class="text-xs text-zinc-400">Nenhum dado carregado.</p>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const alertBox = document.getElementById('overview-alert');
+      const refreshBtn = document.getElementById('refresh-overview');
+      const autoRefresh = document.getElementById('auto-refresh');
+
+      const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+      const setBar = (id, pct) => {
+        const el = document.getElementById(id);
+        if (el) el.style.width = `${Math.max(0, Math.min(100, Number(pct) || 0))}%`;
+      };
+      const clearAlert = () => {
+        if (!alertBox) return;
+        alertBox.classList.add('hidden');
+        alertBox.textContent = '';
+      };
+      const showAlert = (msg) => {
+        if (!alertBox) return;
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      };
+
+      const renderDisks = (disks) => {
+        const wrap = document.getElementById('win-disks');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        if (!Array.isArray(disks) || disks.length === 0) {
+          const p = document.createElement('p');
+          p.textContent = 'Discos indisponíveis.';
+          wrap.appendChild(p);
+          return;
+        }
+        for (const disk of disks) {
+          const row = document.createElement('div');
+          row.className = 'rounded-xl border border-white/10 bg-obsidian/70 p-3';
+          const header = document.createElement('div');
+          header.className = 'flex justify-between text-xs';
+          const name = document.createElement('span');
+          name.className = 'font-semibold text-white';
+          name.textContent = `Unidade ${disk.drive}`;
+          const info = document.createElement('span');
+          info.className = 'text-zinc-400';
+          info.textContent = disk.mounted
+            ? `${disk.free_gb} GB livres / ${disk.total_gb} GB (${disk.percent_used}%)`
+            : 'Não montada';
+          header.append(name, info);
+          const track = document.createElement('div');
+          track.className = 'mt-2 h-1.5 overflow-hidden rounded-full bg-white/10';
+          const fill = document.createElement('div');
+          fill.className =
+            disk.percent_used >= 90
+              ? 'h-full rounded-full bg-red-500'
+              : disk.percent_used >= 75
+                ? 'h-full rounded-full bg-yellow-400'
+                : 'h-full rounded-full bg-emerald-400';
+          fill.style.width = `${Math.max(0, Math.min(100, Number(disk.percent_used) || 0))}%`;
+          track.appendChild(fill);
+          row.append(header, track);
+          wrap.appendChild(row);
+        }
+      };
+
+      const renderContainers = (containers) => {
+        const wrap = document.getElementById('vps-containers');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        if (!Array.isArray(containers) || containers.length === 0) {
+          const p = document.createElement('p');
+          p.className = 'text-xs text-zinc-400';
+          p.textContent = 'Nenhum container listado.';
+          wrap.appendChild(p);
+          return;
+        }
+        for (const c of containers) {
+          const card = document.createElement('div');
+          card.className = 'flex items-center justify-between rounded-xl border border-white/10 bg-obsidian/70 px-3.5 py-2.5';
+          const label = document.createElement('span');
+          label.className = 'text-xs font-semibold text-white';
+          label.textContent = c.name;
+          const badge = document.createElement('span');
+          const status = c.status;
+          badge.className =
+            status === 'online'
+              ? 'rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300'
+              : status === 'unknown'
+                ? 'rounded-full bg-yellow-500/15 px-2 py-0.5 text-[11px] font-semibold text-yellow-300'
+                : 'rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300';
+          badge.textContent = status === 'online' ? 'Online' : status === 'unknown' ? 'Indisponível' : 'Offline';
+          card.append(label, badge);
+          wrap.appendChild(card);
+        }
+      };
+
+      const loadOverview = async () => {
+        clearAlert();
+        try {
+          const res = await fetch('/api/admin/overview', { headers: { Accept: 'application/json' } });
+          const data = await res.json();
+          if (!res.ok) {
+            showAlert(data?.message || `Erro ao carregar visão geral (HTTP ${res.status}).`);
+            return;
+          }
+
+          const winOnline = Boolean(data.windows?.online);
+          const winStatusEl = document.getElementById('win-node-status');
+          if (winStatusEl) {
+            winStatusEl.textContent = winOnline ? 'Online' : 'Offline';
+            winStatusEl.className = `mt-2 font-display text-2xl font-bold ${winOnline ? 'text-emerald-400' : 'text-red-400'}`;
+          }
+          setText(
+            'win-services-summary',
+            `${data.windows?.services_online ?? 0}/${data.windows?.services_total ?? 8} serviços ativos`,
+          );
+
+          const vpsOnline = Boolean(data.vps?.online);
+          const vpsStatusEl = document.getElementById('vps-node-status');
+          if (vpsStatusEl) {
+            vpsStatusEl.textContent = vpsOnline ? 'Online' : 'Offline';
+            vpsStatusEl.className = `mt-2 font-display text-2xl font-bold ${vpsOnline ? 'text-emerald-400' : 'text-red-400'}`;
+          }
+          setText(
+            'vps-services-summary',
+            `${data.vps?.services_online ?? 0}/${data.vps?.services_total ?? 4} containers ativos`,
+          );
+
+          setText(
+            'tailscale-latency',
+            data.tailscale_latency_ms != null ? `${data.tailscale_latency_ms} ms` : 'Indisponível',
+          );
+          setText('last-updated', new Date(data.timestamp || Date.now()).toLocaleTimeString('pt-BR'));
+
+          const wm = data.windows?.metrics;
+          if (wm) {
+            setText('win-cpu-label', `${wm.cpu?.percent ?? 0}% (${wm.cpu?.cores ?? 0} cores)`);
+            setBar('win-cpu-bar', wm.cpu?.percent ?? 0);
+            setText('win-ram-label', `${wm.ram?.used_gb ?? 0} / ${wm.ram?.total_gb ?? 0} GB (${wm.ram?.percent ?? 0}%)`);
+            setBar('win-ram-bar', wm.ram?.percent ?? 0);
+            if (wm.gpu?.available) {
+              setText('win-gpu-temp', `${wm.gpu.temperature_c}°C`);
+              setText(
+                'win-gpu-details',
+                `${wm.gpu.name} • GPU ${wm.gpu.utilization_pct}% • NVENC ${wm.gpu.encoder_pct}% • VRAM ${wm.gpu.memory_used_mb}/${wm.gpu.memory_total_mb} MB`,
+              );
+            } else {
+              setText('win-gpu-temp', 'N/D');
+              setText('win-gpu-details', wm.gpu?.reason || 'GPU NVIDIA não reportada.');
+            }
+            renderDisks(wm.disks || []);
+          } else if (data.windows?.error) {
+            showAlert(data.windows.error);
+          } else if (data.vps?.docker_error) {
+            showAlert(data.vps.docker_error);
+          }
+
+          const vm = data.vps?.metrics;
+          if (vm) {
+            setText('vps-cpu-label', `${vm.cpu?.percent ?? 0}% (${vm.cpu?.cores ?? 0} cores)`);
+            setBar('vps-cpu-bar', vm.cpu?.percent ?? 0);
+            setText('vps-ram-label', `${vm.ram?.used_gb ?? 0} / ${vm.ram?.total_gb ?? 0} GB (${vm.ram?.percent ?? 0}%)`);
+            setBar('vps-ram-bar', vm.ram?.percent ?? 0);
+            setText(
+              'vps-disk-label',
+              `${vm.disk?.free_gb ?? 0} GB livres / ${vm.disk?.total_gb ?? 0} GB (${vm.disk?.percent_used ?? 0}%)`,
+            );
+            setBar('vps-disk-bar', vm.disk?.percent_used ?? 0);
+          }
+          renderContainers(data.vps?.containers || []);
+        } catch {
+          showAlert('Falha de rede ao consultar /api/admin/overview.');
+        }
+      };
+
+      refreshBtn?.addEventListener('click', loadOverview);
+      loadOverview();
+
+      setInterval(() => {
+        if (autoRefresh && autoRefresh.checked) {
+          loadOverview();
+        }
+      }, 30000);
+    })();
+  </script>
+</AdminLayout>

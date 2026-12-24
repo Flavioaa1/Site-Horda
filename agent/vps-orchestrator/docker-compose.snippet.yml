@@ -1,0 +1,43 @@
+# Snippet para adicionar em /opt/media-stack/docker-compose.yml na VPS Ubuntu (clawd).
+# ATENÇÃO: faça backup datado antes de editar o compose:
+#   cp /opt/media-stack/docker-compose.yml /opt/media-stack/docker-compose.yml.$(date +%Y%m%d-%H%M%S).bak
+#
+# Copie .env.example para /opt/media-stack/horda-orchestrator/.env (com chmod 600)
+# antes de subir com: docker compose up -d --build horda-orchestrator
+
+services:
+  horda-orchestrator:
+    build:
+      context: ./horda-orchestrator
+      dockerfile: Dockerfile
+    container_name: horda-orchestrator
+    restart: unless-stopped
+    env_file:
+      - ./horda-orchestrator/.env
+    # Bind ESTRITO na interface privada Tailscale da VPS (clawd).
+    # NUNCA troque para "9100:9100" ou "0.0.0.0:9100:9100".
+    ports:
+      - "100.66.43.113:9100:9100"
+    volumes:
+      # Somente leitura por padrão (segurança). Só altere para :rw se habilitar ALLOW_VPS_DOCKER_RESTART=true.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Ajuste o GID abaixo para o grupo `docker` do host (`stat -c '%g' /var/run/docker.sock`)
+    # group_add:
+    #   - "999"
+    networks:
+      - media-internal
+
+# Conexão recomendada para o Cloudflare Worker sem abrir portas públicas:
+# Rode `cloudflared` (túnel gerenciado por token) apontando um hostname privado
+# (protegido por Cloudflare Access Service Auth) para http://100.66.43.113:9100.
+
+networks:
+  media-internal:
+    external: false

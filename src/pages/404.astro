@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CyberCanvas3D from '../components/CyberCanvas3D.astro';
 import { notFoundData, siteConfig } from '../data/site';
 ---
 
@@ -8,26 +9,29 @@ import { notFoundData, siteConfig } from '../data/site';
   description={notFoundData.description}
   noindex={true}
 >
-  <section class="relative flex min-h-[70vh] items-center justify-center overflow-hidden px-4 py-24 sm:px-6 lg:px-8">
+  <section class="relative flex min-h-[72vh] items-center justify-center overflow-hidden px-4 py-24 sm:px-6 lg:px-8">
     <div class="horda-grid-bg pointer-events-none absolute inset-0 opacity-40" aria-hidden="true"></div>
-    <div
-      class="pointer-events-none absolute top-1/2 left-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-red-600/20 blur-[120px]"
-      aria-hidden="true"
-    ></div>
+    <div class="cyber-scanlines pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
+    <CyberCanvas3D variant="vault" />
 
-    <div class="horda-card relative max-w-lg rounded-3xl p-8 text-center sm:p-12">
-      <p class="font-display text-6xl font-bold text-red-500 sm:text-7xl">{notFoundData.code}</p>
-      <h1 class="mt-4 text-2xl font-bold text-white sm:text-3xl">{notFoundData.title}</h1>
-      <p class="mt-3 text-sm leading-relaxed text-zinc-400 sm:text-base">
-        {notFoundData.description}
-      </p>
-      <div class="mt-8">
-        <a
-          href="/"
-          class="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-red-600/20 transition-all hover:bg-red-500"
-        >
-          <span>{notFoundData.ctaLabel}</span>
-        </a>
+    <div class="cyber-scene relative z-10 w-full max-w-lg">
+      <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-3xl p-8 text-center sm:p-12">
+        <div class="cyber-layer-pop">
+          <p class="cyber-hud-tag text-xs text-cyan-300">SIGNAL // LOST</p>
+          <p class="cyber-glow-text mt-2 font-display text-6xl font-bold text-pink-500 sm:text-7xl">{notFoundData.code}</p>
+          <h1 class="mt-4 text-2xl font-bold text-white sm:text-3xl">{notFoundData.title}</h1>
+          <p class="mt-3 text-sm leading-relaxed text-zinc-300 sm:text-base">
+            {notFoundData.description}
+          </p>
+          <div class="mt-8">
+            <a
+              href="/"
+              class="cyber-btn-primary inline-flex items-center justify-center gap-2 px-7 py-3 font-mono text-xs font-semibold tracking-wider uppercase"
+            >
+              <span>{notFoundData.ctaLabel}</span>
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   </section>
