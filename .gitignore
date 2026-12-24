@@ -11,6 +11,7 @@ dist/
 !.env.example
 .dev.vars*
 !.dev.vars.example
+.admin-credentials.local.txt
 
 # Agentes locais (ambientes virtuais, cache e segredos)
 agent/**/.env

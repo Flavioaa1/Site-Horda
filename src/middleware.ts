@@ -5,6 +5,10 @@ function isAdminApiPath(pathname: string): boolean {
   return pathname === '/api/admin' || pathname.startsWith('/api/admin/');
 }
 
+function isAdminAuthEndpoint(pathname: string): boolean {
+  return pathname === '/api/admin/auth/login' || pathname === '/api/admin/auth/logout';
+}
+
 function isAdminPagePath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/');
 }
@@ -14,6 +18,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   if (!isAdminApiPath(pathname) && !isAdminPagePath(pathname)) {
     return next();
+  }
+
+  if (isAdminAuthEndpoint(pathname) && context.request.method === 'POST') {
+    const response = await next();
+    const wrapped = new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: new Headers(response.headers),
+    });
+    applyAdminSecurityHeaders(wrapped.headers);
+    return wrapped;
   }
 
   const auth = await verifyAdminRequest(context.request);

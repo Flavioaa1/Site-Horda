@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-obsidian: #0b0a0c;
+  --color-panel: #121115;
+  --color-elevated: #18161c;
+  --color-ink: #f3efe6;
+  --color-muted: #a39e96;
+  --color-crimson: #d92638;
+  --color-gold: #d9a036;
+  --color-ok: #2ea067;
+  --color-inactive: #524e4a;
+}
+
+@layer base {
+  html {
+    background-color: #0b0a0c;
+    color: #f3efe6;
+    font-family: var(--font-sans);
+    color-scheme: dark;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: #0b0a0c;
+    color: #f3efe6;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background-color: rgba(217, 38, 56, 0.35);
+    color: #f3efe6;
+  }
+
+  :focus-visible {
+    outline: 2px solid #d9a036;
+    outline-offset: 2px;
+  }
+}
+
+.admin-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-panel {
+  background-color: #121115;
+  border: 1px solid rgba(244, 240, 232, 0.08);
+}
+
+.admin-panel-elevated {
+  background-color: #18161c;
+  border: 1px solid rgba(244, 240, 232, 0.11);
+}
+
+.admin-hairline {
+  border-color: rgba(244, 240, 232, 0.08);
+}
+
+.admin-btn-primary {
+  background-color: #d92638;
+  color: #f3efe6;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.admin-btn-primary:hover {
+  background-color: #be1f30;
+}
+
+.admin-btn-primary:active {
+  transform: translateY(1px);
+}
+
+.admin-btn-primary:disabled {
+  background-color: #3a2326;
+  color: #a39e96;
+  cursor: not-allowed;
+}
+
+.admin-btn-ghost {
+  background-color: transparent;
+  border: 1px solid rgba(244, 240, 232, 0.14);
+  color: #f3efe6;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.admin-btn-ghost:hover {
+  border-color: rgba(217, 160, 54, 0.55);
+  background-color: rgba(217, 160, 54, 0.08);
+  color: #f3efe6;
+}
+
+.admin-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(244, 240, 232, 0.04) 25%,
+    rgba(244, 240, 232, 0.09) 50%,
+    rgba(244, 240, 232, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: adminShimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes adminShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.admin-drawer {
+  transform: translateX(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms;
+}
+
+.admin-drawer[data-open="true"] {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+details.admin-disclosure > summary {
+  list-style: none;
+}
+
+details.admin-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.admin-disclosure[open] .admin-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-skeleton {
+    animation: none;
+  }
+  .admin-drawer {
+    transition: none;
+  }
+}

@@ -5,172 +5,213 @@ export const prerender = false;
 ---
 
 <AdminLayout title="Visão Geral" activeNav="overview">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <header class="flex flex-col gap-4 border-b admin-hairline pb-5 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <p class="text-xs font-semibold tracking-widest text-yellow-400 uppercase">Telemetria Unificada</p>
-      <p class="mt-1 text-sm text-zinc-400">
-        Saúde do nó Windows (mídia & downloads) e da VPS Ubuntu (serviços web e orquestração) via Tailscale.
+      <h1 class="font-display text-2xl font-bold text-ink sm:text-3xl">
+        PC Windows & VPS Ubuntu
+      </h1>
+      <p class="mt-1 text-sm text-muted">
+        Saúde da pilha *Arr, Jellyfin, ErsatzTV, qBittorrent e containers Docker pela rede privada Tailscale.
       </p>
     </div>
 
-    <div class="flex items-center gap-3">
-      <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
-        <input id="auto-refresh" type="checkbox" checked class="accent-red-600" />
-        <span>Auto-atualizar (30s)</span>
+    <div class="flex items-center gap-4">
+      <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-muted">
+        <input id="auto-refresh" type="checkbox" checked class="accent-crimson" />
+        <span>Auto 30s</span>
       </label>
-      <button
-        id="refresh-overview"
-        type="button"
-        class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-500"
-      >
-        <span>Atualizar agora</span>
+      <button id="refresh-overview" type="button" class="admin-btn-primary cursor-pointer rounded-sm px-4 py-2 text-xs font-semibold">
+        Atualizar leitura
       </button>
     </div>
+  </header>
+
+  <section id="priority-strip" aria-live="polite" class="admin-skeleton h-14 w-full rounded-sm"></section>
+
+  <div id="overview-error" class="hidden border-l-2 border-crimson bg-panel px-5 py-4 text-sm text-ink" role="alert">
+    <p class="font-semibold text-crimson">Falha de comunicação com a ponte Tailscale</p>
+    <p id="overview-error-text" class="mt-1 text-xs text-muted"></p>
+    <button id="retry-overview" type="button" class="admin-btn-ghost mt-3 cursor-pointer rounded-sm px-3 py-1.5 text-xs font-medium">
+      Tentar novamente
+    </button>
   </div>
 
-  <div id="overview-alert" class="hidden rounded-2xl border border-red-500/40 bg-red-600/15 px-5 py-4 text-sm text-red-100" role="alert"></div>
-
-  <div class="cyber-scene grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-2xl p-5">
-      <p class="cyber-hud-tag text-[10px] font-semibold text-cyan-300">Nó Windows</p>
-      <p id="win-node-status" class="mt-2 font-display text-2xl font-bold text-zinc-200">—</p>
-      <p id="win-services-summary" class="mt-1 text-xs text-zinc-400">Aguardando leitura</p>
-    </div>
-
-    <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-2xl p-5">
-      <p class="cyber-hud-tag text-[10px] font-semibold text-cyan-300">Nó VPS Ubuntu</p>
-      <p id="vps-node-status" class="mt-2 font-display text-2xl font-bold text-zinc-200">—</p>
-      <p id="vps-services-summary" class="mt-1 text-xs text-zinc-400">Aguardando leitura</p>
-    </div>
-
-    <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-2xl p-5">
-      <p class="cyber-hud-tag text-[10px] font-semibold text-pink-400">Latência Tailscale</p>
-      <p id="tailscale-latency" class="mt-2 font-display text-2xl font-bold text-yellow-400">—</p>
-      <p class="mt-1 text-xs text-zinc-400">RTT VPS → Windows</p>
-    </div>
-
-    <div data-tilt-3d data-tilt-max="6" class="cyber-card-3d rounded-2xl p-5">
-      <p class="cyber-hud-tag text-[10px] font-semibold text-zinc-400">Última leitura</p>
-      <p id="last-updated" class="mt-2 font-display text-lg font-bold text-white">—</p>
-      <p class="mt-1 text-xs text-zinc-400">Sem VPN P2P externa</p>
-    </div>
-  </div>
-
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-    <section class="horda-card rounded-2xl p-6">
-      <div class="flex items-center justify-between">
-        <h2 class="font-display text-lg font-bold text-white">Recursos do PC Windows</h2>
-        <span class="rounded-full border border-yellow-500/30 bg-yellow-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-yellow-300">
-          CPU / RAM / GPU
-        </span>
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <section class="admin-panel rounded-sm p-6 lg:col-span-7">
+      <div class="flex items-baseline justify-between gap-4 border-b admin-hairline pb-4">
+        <div>
+          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">Nó principal · Windows</p>
+          <h2 class="mt-1 font-display text-xl font-bold text-ink">Armazenamento & Processamento</h2>
+        </div>
+        <span id="win-badge" class="admin-mono text-xs text-muted">lendo…</span>
       </div>
 
-      <div class="mt-5 space-y-4">
-        <div>
-          <div class="flex justify-between text-xs text-zinc-300">
-            <span>CPU</span>
-            <span id="win-cpu-label">—</span>
-          </div>
-          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
-            <div id="win-cpu-bar" class="h-full rounded-full bg-red-500 transition-all" style="width:0%"></div>
-          </div>
-        </div>
-
-        <div>
-          <div class="flex justify-between text-xs text-zinc-300">
-            <span>Memória RAM</span>
-            <span id="win-ram-label">—</span>
-          </div>
-          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
-            <div id="win-ram-bar" class="h-full rounded-full bg-yellow-400 transition-all" style="width:0%"></div>
-          </div>
-        </div>
-
-        <div class="rounded-xl border border-white/10 bg-obsidian/70 p-4">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold text-zinc-200">GPU / NVENC</p>
-            <span id="win-gpu-temp" class="text-xs font-semibold text-yellow-300">—</span>
-          </div>
-          <p id="win-gpu-details" class="mt-1.5 text-xs text-zinc-400">Sem telemetria de GPU ainda.</p>
-        </div>
+      <div id="win-disks" class="mt-5 space-y-4">
+        <div class="admin-skeleton h-12 rounded-sm"></div>
+        <div class="admin-skeleton h-12 rounded-sm"></div>
+        <div class="admin-skeleton h-12 rounded-sm"></div>
       </div>
 
-      <h3 class="mt-6 text-xs font-semibold tracking-wider text-zinc-400 uppercase">Discos monitorados (C:, E:, H:)</h3>
-      <div id="win-disks" class="mt-3 space-y-3 text-xs text-zinc-400">
-        <p>Nenhum dado carregado.</p>
+      <div class="mt-7 grid grid-cols-1 gap-5 border-t admin-hairline pt-5 sm:grid-cols-3">
+        <div>
+          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">CPU</p>
+          <p id="win-cpu-val" class="admin-mono mt-1 text-xl font-semibold text-ink">—</p>
+          <p id="win-cpu-sub" class="text-xs text-muted">aguardando</p>
+        </div>
+        <div>
+          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">RAM</p>
+          <p id="win-ram-val" class="admin-mono mt-1 text-xl font-semibold text-ink">—</p>
+          <p id="win-ram-sub" class="text-xs text-muted">aguardando</p>
+        </div>
+        <div>
+          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">GPU / NVENC</p>
+          <p id="win-gpu-val" class="admin-mono mt-1 text-xl font-semibold text-ink">—</p>
+          <p id="win-gpu-sub" class="text-xs text-muted">aguardando</p>
+        </div>
       </div>
     </section>
 
-    <section class="horda-card rounded-2xl p-6">
-      <div class="flex items-center justify-between">
-        <h2 class="font-display text-lg font-bold text-white">Recursos da VPS Ubuntu</h2>
-        <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-          Docker Stack
-        </span>
-      </div>
-
-      <div class="mt-5 space-y-4">
-        <div>
-          <div class="flex justify-between text-xs text-zinc-300">
-            <span>CPU</span>
-            <span id="vps-cpu-label">—</span>
+    <aside class="space-y-6 lg:col-span-5">
+      <section class="admin-panel rounded-sm p-5">
+        <div class="flex items-baseline justify-between gap-2 border-b admin-hairline pb-3">
+          <h2 class="font-display text-base font-bold text-ink">Ponte Tailscale</h2>
+          <span id="last-updated" class="admin-mono text-[11px] text-muted">—</span>
+        </div>
+        <div class="mt-4 flex items-baseline justify-between">
+          <div>
+            <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">RTT VPS → Windows</p>
+            <p id="tailscale-latency" class="admin-mono mt-1 text-2xl font-semibold text-ink">—</p>
           </div>
-          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
-            <div id="vps-cpu-bar" class="h-full rounded-full bg-red-500 transition-all" style="width:0%"></div>
+          <div class="text-right">
+            <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">Serviços Windows</p>
+            <p id="win-svc-count" class="admin-mono mt-1 text-2xl font-semibold text-ink">—</p>
           </div>
         </div>
+      </section>
 
-        <div>
-          <div class="flex justify-between text-xs text-zinc-300">
-            <span>Memória RAM</span>
-            <span id="vps-ram-label">—</span>
+      <section class="admin-panel rounded-sm p-5">
+        <div class="flex items-baseline justify-between gap-2 border-b admin-hairline pb-3">
+          <div>
+            <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">VPS Ubuntu · Docker</p>
+            <h2 class="mt-0.5 font-display text-base font-bold text-ink">Containers da Stack</h2>
           </div>
-          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
-            <div id="vps-ram-bar" class="h-full rounded-full bg-yellow-400 transition-all" style="width:0%"></div>
-          </div>
+          <span id="vps-badge" class="admin-mono text-xs text-muted">lendo…</span>
         </div>
 
-        <div>
-          <div class="flex justify-between text-xs text-zinc-300">
-            <span>Disco (/)</span>
-            <span id="vps-disk-label">—</span>
+        <div id="vps-containers" class="mt-4 divide-y divide-white/[0.06]">
+          <div class="admin-skeleton my-2 h-8 rounded-sm"></div>
+          <div class="admin-skeleton my-2 h-8 rounded-sm"></div>
+          <div class="admin-skeleton my-2 h-8 rounded-sm"></div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-3 gap-3 border-t admin-hairline pt-4 text-xs">
+          <div>
+            <p class="admin-mono text-[10px] text-muted uppercase">CPU</p>
+            <p id="vps-cpu-val" class="admin-mono mt-0.5 font-semibold text-ink">—</p>
           </div>
-          <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/10">
-            <div id="vps-disk-bar" class="h-full rounded-full bg-emerald-400 transition-all" style="width:0%"></div>
+          <div>
+            <p class="admin-mono text-[10px] text-muted uppercase">RAM</p>
+            <p id="vps-ram-val" class="admin-mono mt-0.5 font-semibold text-ink">—</p>
+          </div>
+          <div>
+            <p class="admin-mono text-[10px] text-muted uppercase">Disco /</p>
+            <p id="vps-disk-val" class="admin-mono mt-0.5 font-semibold text-ink">—</p>
           </div>
         </div>
-      </div>
-
-      <h3 class="mt-6 text-xs font-semibold tracking-wider text-zinc-400 uppercase">Containers monitorados</h3>
-      <div id="vps-containers" class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <p class="text-xs text-zinc-400">Nenhum dado carregado.</p>
-      </div>
-    </section>
+      </section>
+    </aside>
   </div>
 
   <script is:inline>
     (() => {
-      const alertBox = document.getElementById('overview-alert');
-      const refreshBtn = document.getElementById('refresh-overview');
+      const strip = document.getElementById('priority-strip');
+      const errorBox = document.getElementById('overview-error');
+      const errorText = document.getElementById('overview-error-text');
       const autoRefresh = document.getElementById('auto-refresh');
 
       const setText = (id, text) => {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
       };
-      const setBar = (id, pct) => {
-        const el = document.getElementById(id);
-        if (el) el.style.width = `${Math.max(0, Math.min(100, Number(pct) || 0))}%`;
-      };
-      const clearAlert = () => {
-        if (!alertBox) return;
-        alertBox.classList.add('hidden');
-        alertBox.textContent = '';
-      };
-      const showAlert = (msg) => {
-        if (!alertBox) return;
-        alertBox.textContent = msg;
-        alertBox.classList.remove('hidden');
+
+      const renderPriorityStrip = (overview, auditData) => {
+        if (!strip) return;
+        strip.className = '';
+        strip.innerHTML = '';
+
+        const alerts = [];
+        if (overview && !overview.windows?.online) {
+          alerts.push({
+            level: 'critical',
+            text: `PC Windows inacessível via Tailscale: ${overview.windows?.error || 'sem resposta'}.`,
+            href: '/admin/servicos',
+            cta: 'Verificar serviços',
+          });
+        }
+        if (overview?.windows?.online) {
+          const on = overview.windows.services_online ?? 0;
+          const tot = overview.windows.services_total ?? 8;
+          if (on < tot) {
+            alerts.push({
+              level: 'warn',
+              text: `${tot - on} serviço(s) no PC Windows fora do ar (${on}/${tot} ativos).`,
+              href: '/admin/servicos',
+              cta: 'Abrir Serviços & Logs',
+            });
+          }
+        }
+        if (auditData && Array.isArray(auditData.checks)) {
+          for (const ch of auditData.checks) {
+            if (ch.severity === 'critical') {
+              alerts.push({ level: 'critical', text: `${ch.title} — ${ch.summary}`, href: '/admin/auditoria', cta: 'Ver auditoria' });
+            } else if (ch.severity === 'warn') {
+              alerts.push({ level: 'warn', text: `${ch.title} — ${ch.summary}`, href: '/admin/auditoria', cta: 'Revisar' });
+            }
+          }
+        }
+
+        if (alerts.length === 0) {
+          const okBar = document.createElement('div');
+          okBar.className = 'flex items-center justify-between gap-4 border-l-2 border-ok bg-panel px-4 py-3 text-xs';
+          const msg = document.createElement('span');
+          msg.className = 'text-ink';
+          msg.textContent = 'Nenhum alerta crítico: PC Windows, VPS Ubuntu e verificações de segurança estão consistentes.';
+          const link = document.createElement('a');
+          link.href = '/admin/auditoria';
+          link.className = 'admin-mono shrink-0 text-ok hover:underline';
+          link.textContent = 'auditoria →';
+          okBar.append(msg, link);
+          strip.appendChild(okBar);
+          return;
+        }
+
+        const hasCritical = alerts.some((a) => a.level === 'critical');
+        const box = document.createElement('div');
+        box.className = hasCritical
+          ? 'border-l-2 border-crimson bg-panel px-5 py-4'
+          : 'border-l-2 border-gold bg-panel px-5 py-4';
+
+        const heading = document.createElement('p');
+        heading.className = `admin-mono text-[11px] font-semibold uppercase tracking-wider ${hasCritical ? 'text-crimson' : 'text-gold'}`;
+        heading.textContent = `${alerts.length} ponto(s) requerem atenção imediata`;
+        box.appendChild(heading);
+
+        const ul = document.createElement('ul');
+        ul.className = 'mt-2.5 space-y-2 text-xs';
+        for (const item of alerts.slice(0, 4)) {
+          const li = document.createElement('li');
+          li.className = 'flex flex-wrap items-center justify-between gap-2 text-ink/90';
+          const span = document.createElement('span');
+          span.textContent = item.text;
+          const a = document.createElement('a');
+          a.href = item.href;
+          a.className = `admin-mono text-[11px] underline underline-offset-4 ${item.level === 'critical' ? 'text-crimson' : 'text-gold'}`;
+          a.textContent = item.cta;
+          li.append(span, a);
+          ul.appendChild(li);
+        }
+        box.appendChild(ul);
+        strip.appendChild(box);
       };
 
       const renderDisks = (disks) => {
@@ -178,37 +219,38 @@ export const prerender = false;
         if (!wrap) return;
         wrap.innerHTML = '';
         if (!Array.isArray(disks) || disks.length === 0) {
-          const p = document.createElement('p');
-          p.textContent = 'Discos indisponíveis.';
-          wrap.appendChild(p);
+          const empty = document.createElement('p');
+          empty.className = 'text-xs text-muted';
+          empty.textContent = 'Nenhuma unidade reportada (PC Windows offline ou sem resposta do agente).';
+          wrap.appendChild(empty);
           return;
         }
-        for (const disk of disks) {
+        for (const d of disks) {
           const row = document.createElement('div');
-          row.className = 'rounded-xl border border-white/10 bg-obsidian/70 p-3';
-          const header = document.createElement('div');
-          header.className = 'flex justify-between text-xs';
-          const name = document.createElement('span');
-          name.className = 'font-semibold text-white';
-          name.textContent = `Unidade ${disk.drive}`;
-          const info = document.createElement('span');
-          info.className = 'text-zinc-400';
-          info.textContent = disk.mounted
-            ? `${disk.free_gb} GB livres / ${disk.total_gb} GB (${disk.percent_used}%)`
-            : 'Não montada';
-          header.append(name, info);
+          const top = document.createElement('div');
+          top.className = 'flex items-baseline justify-between gap-2 text-xs';
+          const label = document.createElement('span');
+          label.className = 'admin-mono font-semibold text-ink';
+          label.textContent = `${d.drive}\\`;
+          const stats = document.createElement('span');
+          stats.className = 'admin-mono text-muted';
+          stats.textContent = d.mounted
+            ? `${d.free_gb} GB livres de ${d.total_gb} GB (${d.percent_used}%)`
+            : 'não montada';
+          top.append(label, stats);
+
           const track = document.createElement('div');
-          track.className = 'mt-2 h-1.5 overflow-hidden rounded-full bg-white/10';
+          track.className = 'mt-1.5 h-2 w-full bg-white/[0.06]';
+          track.setAttribute('role', 'progressbar');
+          track.setAttribute('aria-valuemin', '0');
+          track.setAttribute('aria-valuemax', '100');
+          track.setAttribute('aria-valuenow', String(Math.round(Number(d.percent_used) || 0)));
           const fill = document.createElement('div');
-          fill.className =
-            disk.percent_used >= 90
-              ? 'h-full rounded-full bg-red-500'
-              : disk.percent_used >= 75
-                ? 'h-full rounded-full bg-yellow-400'
-                : 'h-full rounded-full bg-emerald-400';
-          fill.style.width = `${Math.max(0, Math.min(100, Number(disk.percent_used) || 0))}%`;
+          const pct = Math.max(0, Math.min(100, Number(d.percent_used) || 0));
+          fill.className = pct >= 90 ? 'h-full bg-crimson' : pct >= 78 ? 'h-full bg-gold' : 'h-full bg-ok';
+          fill.style.width = `${pct}%`;
           track.appendChild(fill);
-          row.append(header, track);
+          row.append(top, track);
           wrap.appendChild(row);
         }
       };
@@ -218,118 +260,112 @@ export const prerender = false;
         if (!wrap) return;
         wrap.innerHTML = '';
         if (!Array.isArray(containers) || containers.length === 0) {
-          const p = document.createElement('p');
-          p.className = 'text-xs text-zinc-400';
-          p.textContent = 'Nenhum container listado.';
-          wrap.appendChild(p);
+          const empty = document.createElement('p');
+          empty.className = 'py-3 text-xs text-muted';
+          empty.textContent = 'Nenhum container listado.';
+          wrap.appendChild(empty);
           return;
         }
         for (const c of containers) {
-          const card = document.createElement('div');
-          card.className = 'flex items-center justify-between rounded-xl border border-white/10 bg-obsidian/70 px-3.5 py-2.5';
-          const label = document.createElement('span');
-          label.className = 'text-xs font-semibold text-white';
-          label.textContent = c.name;
-          const badge = document.createElement('span');
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between py-2.5 text-xs';
+          const name = document.createElement('span');
+          name.className = 'admin-mono font-medium text-ink';
+          name.textContent = c.name;
+          const state = document.createElement('span');
           const status = c.status;
-          badge.className =
-            status === 'online'
-              ? 'rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300'
-              : status === 'unknown'
-                ? 'rounded-full bg-yellow-500/15 px-2 py-0.5 text-[11px] font-semibold text-yellow-300'
-                : 'rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300';
-          badge.textContent = status === 'online' ? 'Online' : status === 'unknown' ? 'Indisponível' : 'Offline';
-          card.append(label, badge);
-          wrap.appendChild(card);
+          state.className = `admin-mono text-[11px] ${
+            status === 'online' ? 'text-ok' : status === 'unknown' ? 'text-gold' : 'text-crimson'
+          }`;
+          state.textContent = status === 'online' ? 'online' : status === 'unknown' ? 'indisponível' : 'parado';
+          row.append(name, state);
+          wrap.appendChild(row);
         }
       };
 
-      const loadOverview = async () => {
-        clearAlert();
+      const loadAll = async () => {
+        errorBox?.classList.add('hidden');
         try {
-          const res = await fetch('/api/admin/overview', { headers: { Accept: 'application/json' } });
-          const data = await res.json();
-          if (!res.ok) {
-            showAlert(data?.message || `Erro ao carregar visão geral (HTTP ${res.status}).`);
+          const [ovRes, auRes] = await Promise.all([
+            fetch('/api/admin/overview', { headers: { Accept: 'application/json' } }),
+            fetch('/api/admin/audit', { headers: { Accept: 'application/json' } }).catch(() => null),
+          ]);
+          const overview = await ovRes.json();
+          if (!ovRes.ok) {
+            if (errorText) errorText.textContent = overview?.message || `HTTP ${ovRes.status}`;
+            errorBox?.classList.remove('hidden');
+            renderPriorityStrip(null, null);
+            renderDisks([]);
+            renderContainers([]);
             return;
           }
+          const auditData = auRes && auRes.ok ? await auRes.json().catch(() => null) : null;
+          renderPriorityStrip(overview, auditData);
 
-          const winOnline = Boolean(data.windows?.online);
-          const winStatusEl = document.getElementById('win-node-status');
-          if (winStatusEl) {
-            winStatusEl.textContent = winOnline ? 'Online' : 'Offline';
-            winStatusEl.className = `mt-2 font-display text-2xl font-bold ${winOnline ? 'text-emerald-400' : 'text-red-400'}`;
+          const winOnline = Boolean(overview.windows?.online);
+          const winBadge = document.getElementById('win-badge');
+          if (winBadge) {
+            winBadge.textContent = winOnline ? 'online' : 'offline';
+            winBadge.className = `admin-mono text-xs ${winOnline ? 'text-ok' : 'text-crimson'}`;
           }
-          setText(
-            'win-services-summary',
-            `${data.windows?.services_online ?? 0}/${data.windows?.services_total ?? 8} serviços ativos`,
-          );
-
-          const vpsOnline = Boolean(data.vps?.online);
-          const vpsStatusEl = document.getElementById('vps-node-status');
-          if (vpsStatusEl) {
-            vpsStatusEl.textContent = vpsOnline ? 'Online' : 'Offline';
-            vpsStatusEl.className = `mt-2 font-display text-2xl font-bold ${vpsOnline ? 'text-emerald-400' : 'text-red-400'}`;
+          const vpsBadge = document.getElementById('vps-badge');
+          if (vpsBadge) {
+            vpsBadge.textContent = `${overview.vps?.services_online ?? 0}/${overview.vps?.services_total ?? 4} ativos`;
+            vpsBadge.className = `admin-mono text-xs ${
+              (overview.vps?.services_online ?? 0) === (overview.vps?.services_total ?? 4) ? 'text-ok' : 'text-gold'
+            }`;
           }
-          setText(
-            'vps-services-summary',
-            `${data.vps?.services_online ?? 0}/${data.vps?.services_total ?? 4} containers ativos`,
-          );
 
           setText(
             'tailscale-latency',
-            data.tailscale_latency_ms != null ? `${data.tailscale_latency_ms} ms` : 'Indisponível',
+            overview.tailscale_latency_ms != null ? `${overview.tailscale_latency_ms} ms` : 'offline',
           );
-          setText('last-updated', new Date(data.timestamp || Date.now()).toLocaleTimeString('pt-BR'));
+          setText(
+            'win-svc-count',
+            `${overview.windows?.services_online ?? 0}/${overview.windows?.services_total ?? 8}`,
+          );
+          setText('last-updated', new Date(overview.timestamp || Date.now()).toLocaleTimeString('pt-BR'));
 
-          const wm = data.windows?.metrics;
+          const wm = overview.windows?.metrics;
           if (wm) {
-            setText('win-cpu-label', `${wm.cpu?.percent ?? 0}% (${wm.cpu?.cores ?? 0} cores)`);
-            setBar('win-cpu-bar', wm.cpu?.percent ?? 0);
-            setText('win-ram-label', `${wm.ram?.used_gb ?? 0} / ${wm.ram?.total_gb ?? 0} GB (${wm.ram?.percent ?? 0}%)`);
-            setBar('win-ram-bar', wm.ram?.percent ?? 0);
-            if (wm.gpu?.available) {
-              setText('win-gpu-temp', `${wm.gpu.temperature_c}°C`);
-              setText(
-                'win-gpu-details',
-                `${wm.gpu.name} • GPU ${wm.gpu.utilization_pct}% • NVENC ${wm.gpu.encoder_pct}% • VRAM ${wm.gpu.memory_used_mb}/${wm.gpu.memory_total_mb} MB`,
-              );
-            } else {
-              setText('win-gpu-temp', 'N/D');
-              setText('win-gpu-details', wm.gpu?.reason || 'GPU NVIDIA não reportada.');
-            }
             renderDisks(wm.disks || []);
-          } else if (data.windows?.error) {
-            showAlert(data.windows.error);
-          } else if (data.vps?.docker_error) {
-            showAlert(data.vps.docker_error);
+            setText('win-cpu-val', `${wm.cpu?.percent ?? 0}%`);
+            setText('win-cpu-sub', `${wm.cpu?.cores ?? 0} threads`);
+            setText('win-ram-val', `${wm.ram?.percent ?? 0}%`);
+            setText('win-ram-sub', `${wm.ram?.used_gb ?? 0} / ${wm.ram?.total_gb ?? 0} GB`);
+            if (wm.gpu?.available) {
+              setText('win-gpu-val', `${wm.gpu.temperature_c}°C`);
+              setText('win-gpu-sub', `${wm.gpu.name} · NVENC ${wm.gpu.encoder_pct}%`);
+            } else {
+              setText('win-gpu-val', 'N/D');
+              setText('win-gpu-sub', wm.gpu?.reason || 'sem nvidia-smi');
+            }
+          } else {
+            renderDisks([]);
+            setText('win-cpu-val', '—');
+            setText('win-ram-val', '—');
+            setText('win-gpu-val', '—');
           }
 
-          const vm = data.vps?.metrics;
+          const vm = overview.vps?.metrics;
           if (vm) {
-            setText('vps-cpu-label', `${vm.cpu?.percent ?? 0}% (${vm.cpu?.cores ?? 0} cores)`);
-            setBar('vps-cpu-bar', vm.cpu?.percent ?? 0);
-            setText('vps-ram-label', `${vm.ram?.used_gb ?? 0} / ${vm.ram?.total_gb ?? 0} GB (${vm.ram?.percent ?? 0}%)`);
-            setBar('vps-ram-bar', vm.ram?.percent ?? 0);
-            setText(
-              'vps-disk-label',
-              `${vm.disk?.free_gb ?? 0} GB livres / ${vm.disk?.total_gb ?? 0} GB (${vm.disk?.percent_used ?? 0}%)`,
-            );
-            setBar('vps-disk-bar', vm.disk?.percent_used ?? 0);
+            setText('vps-cpu-val', `${vm.cpu?.percent ?? 0}%`);
+            setText('vps-ram-val', `${vm.ram?.percent ?? 0}%`);
+            setText('vps-disk-val', `${vm.disk?.percent_used ?? 0}%`);
           }
-          renderContainers(data.vps?.containers || []);
+          renderContainers(overview.vps?.containers || []);
         } catch {
-          showAlert('Falha de rede ao consultar /api/admin/overview.');
+          if (errorText) errorText.textContent = 'Erro de rede ao consultar /api/admin/overview.';
+          errorBox?.classList.remove('hidden');
+          renderPriorityStrip(null, null);
         }
       };
 
-      refreshBtn?.addEventListener('click', loadOverview);
-      loadOverview();
-
+      document.getElementById('refresh-overview')?.addEventListener('click', loadAll);
+      document.getElementById('retry-overview')?.addEventListener('click', loadAll);
+      loadAll();
       setInterval(() => {
-        if (autoRefresh && autoRefresh.checked) {
-          loadOverview();
-        }
+        if (autoRefresh && autoRefresh.checked) loadAll();
       }, 30000);
     })();
   </script>

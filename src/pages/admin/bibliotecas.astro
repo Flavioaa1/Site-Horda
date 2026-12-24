@@ -5,125 +5,153 @@ export const prerender = false;
 ---
 
 <AdminLayout title="Bibliotecas" activeNav="libraries">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <header class="flex flex-col gap-4 border-b admin-hairline pb-5 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <p class="text-xs font-semibold tracking-widest text-yellow-400 uppercase">Separação Física de Diretórios</p>
-      <p class="mt-1 text-sm text-zinc-400">
-        Comparativo entre a área de downloads ativos (<code class="text-zinc-200">E:\Torrent</code>) e as bibliotecas curadas (<code class="text-zinc-200">H:\Streams</code>).
+      <h1 class="font-display text-2xl font-bold text-ink sm:text-3xl">Bibliotecas & Atalhos</h1>
+      <p class="mt-1 text-sm text-muted">
+        Separação entre staging de downloads (<span class="admin-mono text-ink">E:\Torrent</span>) e mídia curada (<span class="admin-mono text-ink">H:\Streams</span>).
       </p>
     </div>
-
-    <button
-      id="reload-libraries"
-      type="button"
-      class="cursor-pointer rounded-xl border border-yellow-500/40 bg-surface-elevated px-4 py-2 text-xs font-semibold text-yellow-300 hover:bg-yellow-500/10"
-    >
+    <button id="reload-libraries" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-3.5 py-2 text-xs font-medium">
       Atualizar leitura
     </button>
-  </div>
+  </header>
 
-  <div id="lib-alert" class="hidden rounded-2xl border border-red-500/40 bg-red-600/15 px-5 py-4 text-sm text-red-100" role="alert"></div>
+  <div id="lib-alert" class="hidden border-l-2 border-crimson bg-panel px-4 py-3 text-xs text-ink" role="alert"></div>
 
-  <div class="cyber-scene grid grid-cols-1 gap-6 lg:grid-cols-2">
-    <article data-tilt-3d data-tilt-max="5" class="cyber-card-3d rounded-2xl p-6">
-      <div class="flex items-center justify-between">
-        <h2 class="font-display text-lg font-bold text-white">E:\Torrent</h2>
-        <span class="rounded-full border border-red-500/35 bg-red-600/15 px-2.5 py-0.5 text-[11px] font-semibold text-red-300">
-          Downloads & Seeding
-        </span>
+  <div id="isolation-bar" class="admin-skeleton h-14 rounded-sm"></div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <article class="admin-panel rounded-sm p-6 lg:col-span-7">
+      <div class="flex items-baseline justify-between gap-2 border-b admin-hairline pb-3">
+        <div>
+          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">Biblioteca curada</p>
+          <h2 class="admin-mono mt-0.5 text-xl font-semibold text-ink">H:\Streams</h2>
+        </div>
+        <span id="streams-state" class="admin-mono text-xs text-muted">—</span>
       </div>
-      <dl class="mt-5 divide-y divide-white/10 text-sm">
-        <div class="flex justify-between py-2.5">
-          <dt class="text-zinc-400">Status</dt>
-          <dd id="torrent-exists" class="font-semibold text-white">—</dd>
+
+      <div class="mt-5 grid grid-cols-3 gap-4 text-xs">
+        <div>
+          <p class="admin-mono text-[10px] text-muted uppercase">Pastas / itens</p>
+          <p id="streams-items" class="admin-mono mt-1 text-xl font-semibold text-ink">—</p>
         </div>
-        <div class="flex justify-between py-2.5">
-          <dt class="text-zinc-400">Itens de 1º nível</dt>
-          <dd id="torrent-items" class="font-semibold text-white">—</dd>
+        <div>
+          <p class="admin-mono text-[10px] text-muted uppercase">Arquivos .strm</p>
+          <p id="streams-strm" class="admin-mono mt-1 text-xl font-semibold text-ink">—</p>
         </div>
-        <div class="flex justify-between py-2.5">
-          <dt class="text-zinc-400">Espaço livre</dt>
-          <dd id="torrent-free" class="font-semibold text-yellow-300">—</dd>
+        <div>
+          <p class="admin-mono text-[10px] text-muted uppercase">Espaço livre</p>
+          <p id="streams-free" class="admin-mono mt-1 text-xl font-semibold text-ink">—</p>
         </div>
-      </dl>
-      <p class="mt-4 text-xs leading-relaxed text-zinc-400">
-        Área exclusiva para clientes de download (qBittorrent) e staging antes da importação pelos *Arr.
-      </p>
+      </div>
+
+      <div id="strm-empty-note" class="mt-5 hidden border-l-2 border-gold bg-elevated px-3.5 py-2.5 text-xs text-muted">
+        Nenhum arquivo <span class="admin-mono text-ink">.strm</span> encontrado em <span class="admin-mono text-ink">H:\Streams</span>. Caso você utilize arquivos diretos (MKV/MP4), isto é esperado; se usar bibliotecas STRM, verifique o gerador antes do scan do Jellyfin.
+      </div>
     </article>
 
-    <article data-tilt-3d data-tilt-max="5" class="cyber-card-3d rounded-2xl p-6">
-      <div class="flex items-center justify-between">
-        <h2 class="font-display text-lg font-bold text-white">H:\Streams</h2>
-        <span class="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-          Bibliotecas Curadas
-        </span>
+    <article class="admin-panel rounded-sm p-6 lg:col-span-5">
+      <div class="flex items-baseline justify-between gap-2 border-b admin-hairline pb-3">
+        <div>
+          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">Downloads & seeding</p>
+          <h2 class="admin-mono mt-0.5 text-xl font-semibold text-ink">E:\Torrent</h2>
+        </div>
+        <span id="torrent-state" class="admin-mono text-xs text-muted">—</span>
       </div>
-      <dl class="mt-5 divide-y divide-white/10 text-sm">
+
+      <dl class="mt-5 divide-y divide-white/[0.06] text-xs">
         <div class="flex justify-between py-2.5">
-          <dt class="text-zinc-400">Status</dt>
-          <dd id="streams-exists" class="font-semibold text-white">—</dd>
+          <dt class="text-muted">Itens de 1º nível</dt>
+          <dd id="torrent-items" class="admin-mono font-semibold text-ink">—</dd>
         </div>
         <div class="flex justify-between py-2.5">
-          <dt class="text-zinc-400">Itens de 1º nível</dt>
-          <dd id="streams-items" class="font-semibold text-white">—</dd>
-        </div>
-        <div class="flex justify-between py-2.5">
-          <dt class="text-zinc-400">Espaço livre</dt>
-          <dd id="streams-free" class="font-semibold text-yellow-300">—</dd>
+          <dt class="text-muted">Espaço livre</dt>
+          <dd id="torrent-free" class="admin-mono font-semibold text-ink">—</dd>
         </div>
       </dl>
-      <p class="mt-4 text-xs leading-relaxed text-zinc-400">
-        Fonte limpa consumida pelo Jellyfin e ErsatzTV. Nunca deve receber downloads incompletos (<code class="text-zinc-200">.!qB</code>, <code class="text-zinc-200">.part</code>).
+      <p class="mt-4 text-xs leading-relaxed text-muted">
+        Destino exclusivo do qBittorrent. Arquivos <span class="admin-mono text-ink">.!qB</span> ou <span class="admin-mono text-ink">.part</span> nunca devem entrar em <span class="admin-mono text-ink">H:\Streams</span>.
       </p>
     </article>
   </div>
 
-  <section class="horda-card rounded-2xl p-6">
-    <div class="flex items-center justify-between gap-3">
-      <h2 class="font-display text-lg font-bold text-white">Estado do Isolamento</h2>
-      <span id="isolation-badge" class="rounded-full border border-white/15 px-3 py-0.5 text-xs font-semibold text-zinc-300">—</span>
+  <section class="space-y-3">
+    <div>
+      <h2 class="font-display text-lg font-bold text-ink">Atalhos da Stack Privada</h2>
+      <p class="text-xs text-muted">
+        Serviços acessíveis somente via rede privada Tailscale (nenhuma porta pública exposta). Clique para inspecionar status e logs.
+      </p>
     </div>
-    <p id="isolation-summary" class="mt-2 text-sm text-zinc-300">Aguardando leitura do agente Windows...</p>
-    <p id="isolation-details" class="mt-1 text-xs text-zinc-400"></p>
-  </section>
 
-  <section class="space-y-4">
-    <h2 class="font-display text-lg font-bold text-white">Atalhos operacionais internos</h2>
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <a href="/admin/servicos" class="horda-card rounded-2xl p-5">
-        <p class="text-xs font-semibold text-yellow-400 uppercase">Serviços</p>
-        <p class="mt-1 font-display text-base font-bold text-white">Jellyfin / ErsatzTV / *Arr</p>
-        <p class="mt-1 text-xs text-zinc-400">Status, restart e logs sanitizados</p>
-      </a>
-      <a href="/admin/auditoria" class="horda-card rounded-2xl p-5">
-        <p class="text-xs font-semibold text-yellow-400 uppercase">Auditoria</p>
-        <p class="mt-1 font-display text-base font-bold text-white">Checklist & Isolamento</p>
-        <p class="mt-1 text-xs text-zinc-400">Unidade T:, plugins e firewall</p>
-      </a>
-      <a href="/admin/configuracoes" class="horda-card rounded-2xl p-5">
-        <p class="text-xs font-semibold text-yellow-400 uppercase">Backups</p>
-        <p class="mt-1 font-display text-base font-bold text-white">Snapshots ZIP</p>
-        <p class="mt-1 text-xs text-zinc-400">Configurações em H:\MediaCenter\backups</p>
-      </a>
-      <a href="/admin" class="horda-card rounded-2xl p-5">
-        <p class="text-xs font-semibold text-yellow-400 uppercase">Telemetria</p>
-        <p class="mt-1 font-display text-base font-bold text-white">CPU, RAM, GPU e Discos</p>
-        <p class="mt-1 text-xs text-zinc-400">Saúde integrada PC + VPS</p>
-      </a>
+    <div id="shortcuts-list" class="divide-y divide-white/[0.06] border admin-hairline bg-panel">
+      <div class="p-4"><div class="admin-skeleton h-6 rounded-sm"></div></div>
     </div>
   </section>
 
   <script is:inline>
     (() => {
       const alertBox = document.getElementById('lib-alert');
+      const isoBar = document.getElementById('isolation-bar');
+      const shortcutsList = document.getElementById('shortcuts-list');
+
       const setText = (id, text) => {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
       };
-      const showAlert = (msg) => {
-        if (!alertBox) return;
-        alertBox.textContent = msg;
-        alertBox.classList.remove('hidden');
+
+      const renderIsolation = (iso) => {
+        if (!isoBar) return;
+        isoBar.className = '';
+        isoBar.innerHTML = '';
+        const sev = iso?.severity || 'warn';
+        const bar = document.createElement('div');
+        bar.className = sev === 'ok'
+          ? 'border-l-2 border-ok bg-panel px-4 py-3 text-xs'
+          : sev === 'critical'
+            ? 'border-l-2 border-crimson bg-panel px-4 py-3 text-xs'
+            : 'border-l-2 border-gold bg-panel px-4 py-3 text-xs';
+        const title = document.createElement('p');
+        title.className = 'font-medium text-ink';
+        title.textContent = iso?.summary || 'Sem leitura de isolamento.';
+        const det = document.createElement('p');
+        det.className = 'mt-0.5 text-muted';
+        det.textContent = iso?.details || '';
+        bar.append(title, det);
+        isoBar.appendChild(bar);
+      };
+
+      const renderShortcuts = (items) => {
+        if (!shortcutsList) return;
+        shortcutsList.innerHTML = '';
+        const fallback = [
+          { id: 'jellyfin', name: 'Jellyfin', role: 'Servidor de mídia e transcoding', node: 'windows', port: 8096 },
+          { id: 'seerr', name: 'Seerr', role: 'Pedidos de filmes e séries', node: 'vps', port: 5055 },
+          { id: 'jellystat', name: 'Jellystat', role: 'Métricas e histórico de reprodução', node: 'vps', port: 3005 },
+          { id: 'bazarr', name: 'Bazarr', role: 'Legendas automáticas (PT-BR)', node: 'windows', port: 6767 },
+          { id: 'ersatztv', name: 'ErsatzTV', role: 'Canais lineares / IPTV local', node: 'windows', port: 8409 },
+        ];
+        const list = Array.isArray(items) && items.length ? items : fallback;
+
+        for (const sc of list) {
+          const a = document.createElement('a');
+          a.href = '/admin/servicos';
+          a.className = 'flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs transition-colors hover:bg-white/[0.03]';
+          const left = document.createElement('div');
+          const name = document.createElement('span');
+          name.className = 'font-medium text-ink';
+          name.textContent = sc.name;
+          const role = document.createElement('span');
+          role.className = 'ml-3 text-muted';
+          role.textContent = sc.role;
+          left.append(name, role);
+
+          const right = document.createElement('span');
+          right.className = 'admin-mono text-[11px] text-muted';
+          right.textContent = `${sc.node} · :${sc.port} →`;
+          a.append(left, right);
+          shortcutsList.appendChild(a);
+        }
       };
 
       const loadLibraries = async () => {
@@ -132,35 +160,35 @@ export const prerender = false;
           const res = await fetch('/api/admin/libraries', { headers: { Accept: 'application/json' } });
           const data = await res.json();
           if (!res.ok) {
-            showAlert(data?.detail || data?.message || `Falha ao consultar bibliotecas (HTTP ${res.status}).`);
+            if (alertBox) {
+              alertBox.textContent = data?.detail || data?.message || `Falha ao consultar bibliotecas (HTTP ${res.status}).`;
+              alertBox.classList.remove('hidden');
+            }
+            renderIsolation({ severity: 'warn', summary: 'Bibliotecas indisponíveis no momento.' });
+            renderShortcuts([]);
             return;
           }
-          const t = data.torrent || {};
-          setText('torrent-exists', t.exists ? 'Montada' : 'Ausente');
-          setText('torrent-items', String(t.top_level_items ?? 0));
-          setText('torrent-free', `${t.free_gb ?? 0} GB / ${t.total_gb ?? 0} GB`);
 
           const s = data.streams || {};
-          setText('streams-exists', s.exists ? 'Montada' : 'Ausente');
+          setText('streams-state', s.exists ? 'montada' : 'ausente');
           setText('streams-items', String(s.top_level_items ?? 0));
-          setText('streams-free', `${s.free_gb ?? 0} GB / ${s.total_gb ?? 0} GB`);
+          setText('streams-strm', String(s.strm_count ?? 0));
+          setText('streams-free', `${s.free_gb ?? 0} GB`);
+          document.getElementById('strm-empty-note')?.classList.toggle('hidden', (s.strm_count ?? 0) > 0);
 
-          const iso = data.isolation || {};
-          const badge = document.getElementById('isolation-badge');
-          if (badge) {
-            const sev = iso.severity;
-            badge.className =
-              sev === 'ok'
-                ? 'rounded-full bg-emerald-500/15 px-3 py-0.5 text-xs font-semibold text-emerald-300'
-                : sev === 'warn'
-                  ? 'rounded-full bg-yellow-500/15 px-3 py-0.5 text-xs font-semibold text-yellow-300'
-                  : 'rounded-full bg-red-500/15 px-3 py-0.5 text-xs font-semibold text-red-300';
-            badge.textContent = sev === 'ok' ? 'Isolado' : sev === 'warn' ? 'Atenção' : 'Crítico';
-          }
-          setText('isolation-summary', iso.summary || 'Sem informações de isolamento.');
-          setText('isolation-details', iso.details || '');
+          const t = data.torrent || {};
+          setText('torrent-state', t.exists ? 'montada' : 'ausente');
+          setText('torrent-items', String(t.top_level_items ?? 0));
+          setText('torrent-free', `${t.free_gb ?? 0} GB`);
+
+          renderIsolation(data.isolation);
+          renderShortcuts(data.shortcuts);
         } catch {
-          showAlert('Falha de rede ao consultar /api/admin/libraries.');
+          if (alertBox) {
+            alertBox.textContent = 'Falha de rede ao consultar /api/admin/libraries.';
+            alertBox.classList.remove('hidden');
+          }
+          renderShortcuts([]);
         }
       };
 

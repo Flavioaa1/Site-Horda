@@ -380,6 +380,30 @@ def get_disk_metrics() -> list[dict[str, Any]]:
 
 def check_drive_t() -> dict[str, Any]:
     drive_t_exists = os.path.exists("T:\\")
+    nova_pasta_exists = os.path.exists(r"T:\Nova pasta")
+    qbit_refs_t = False
+    if QBITTORRENT_CONFIG_PATH.exists():
+        try:
+            raw_ini = QBITTORRENT_CONFIG_PATH.read_text(encoding="utf-8", errors="ignore")
+            qbit_refs_t = bool(re.search(r"(?i)(?:^|[=;,\"'\s])T:[\\/]", raw_ini))
+        except OSError:
+            pass
+
+    if nova_pasta_exists or qbit_refs_t:
+        reasons = []
+        if nova_pasta_exists:
+            reasons.append("pasta T:\\Nova pasta presente")
+        if qbit_refs_t:
+            reasons.append("referências a T:\\ detectadas no qBittorrent.ini")
+        return {
+            "id": "drive_t_check",
+            "title": "Unidade T: / caminho legado detectado",
+            "severity": "critical",
+            "summary": f"Atenção: {', '.join(reasons)}.",
+            "details": "Mapeamentos antigos em T:\\Nova pasta quebram importações e hardlinks no Radarr/Sonarr/qBittorrent. Migre para E:\\Torrent e H:\\Streams.",
+            "remediable": False,
+            "remediation_label": None,
+        }
     if drive_t_exists:
         return {
             "id": "drive_t_check",
@@ -394,7 +418,7 @@ def check_drive_t() -> dict[str, Any]:
         "id": "drive_t_check",
         "title": "Unidade T: ausente (limpa)",
         "severity": "ok",
-        "summary": "Nenhuma unidade T: montada ou residual detectada.",
+        "summary": "Nenhuma unidade T:, T:\\Nova pasta ou referência no qBittorrent.ini detectada.",
         "details": "Sem risco imediato de caminhos órfãos em T:.",
         "remediable": False,
         "remediation_label": None,
@@ -416,8 +440,9 @@ def check_qbittorrent_save_path() -> dict[str, Any]:
     parser = configparser.ConfigParser(interpolation=None)
     parser.optionxform = str  # type: ignore[assignment]
     try:
-        parser.read(QBITTORRENT_CONFIG_PATH, encoding="utf-8", errors="ignore")
-    except configparser.Error:
+        raw_ini = QBITTORRENT_CONFIG_PATH.read_text(encoding="utf-8", errors="ignore")
+        parser.read_string(raw_ini)
+    except (OSError, configparser.Error):
         return {
             "id": "empty_save_path",
             "title": "Erro ao ler qBittorrent.ini",
@@ -550,13 +575,9 @@ def check_firewall_conflicts() -> dict[str, Any]:
     port_csv = ",".join(str(p) for p in MEDIA_PORTS)
     ps_script = (
         f"$ports = @({port_csv}); "
-        "$hits = @(); "
-        "Get-NetFirewallRule -Direction Inbound -Enabled True -Action Allow -ErrorAction SilentlyContinue | ForEach-Object { "
-        "  $rule = $_; "
-        "  if ($rule.Profile -notmatch 'Public|Any') { return } "
-        "  $pf = $rule | Get-NetFirewallPortFilter -ErrorAction SilentlyContinue; "
-        "  if (-not $pf) { return } "
-        "  $rawPorts = @($pf.LocalPort); "
+        "$portMap = @{}; "
+        "Get-NetFirewallPortFilter -Protocol TCP -ErrorAction SilentlyContinue | ForEach-Object { "
+        "  $rawPorts = @($_.LocalPort); "
         "  $matched = $false; "
         "  foreach ($rp in $rawPorts) { "
         "    $s = ($rp -as [string]).Trim(); "
@@ -569,8 +590,12 @@ def check_firewall_conflicts() -> dict[str, Any]:
         "    } "
         "    if ($matched) { break } "
         "  } "
-        "  if ($matched) { "
-        "    $hits += [PSCustomObject]@{ Name=$rule.DisplayName; Port=($rawPorts -join ','); Profile=($rule.Profile -as [string]) } "
+        "  if ($matched) { $portMap[$_.InstanceID] = ($rawPorts -join ',') } "
+        "}; "
+        "$hits = @(); "
+        "Get-NetFirewallRule -Direction Inbound -Enabled True -Action Allow -ErrorAction SilentlyContinue | ForEach-Object { "
+        "  if (($_.Profile -match 'Public|Any') -and $portMap.ContainsKey($_.InstanceID)) { "
+        "    $hits += [PSCustomObject]@{ Name=$_.DisplayName; Port=$portMap[$_.InstanceID]; Profile=($_.Profile -as [string]) } "
         "  } "
         "}; "
         "$hits | ConvertTo-Json -Compress"
@@ -1054,14 +1079,41 @@ async def backups_list() -> dict[str, Any]:
     return {"backup_dir": str(BACKUP_DIR), "backups": items}
 
 
+def count_strm_files(path: Path, limit: int = 20000) -> int:
+    if not path.exists() or not path.is_dir():
+        return 0
+    count = 0
+    scanned = 0
+    try:
+        for _, _, files in os.walk(path):
+            for fname in files:
+                scanned += 1
+                if fname.lower().endswith(".strm"):
+                    count += 1
+                if scanned >= limit:
+                    return count
+    except OSError:
+        return count
+    return count
+
+
 @app.get("/libraries/overview")
 async def libraries_overview() -> dict[str, Any]:
     torrent = await asyncio.to_thread(list_dir_summary, TORRENT_DIR)
     streams = await asyncio.to_thread(list_dir_summary, STREAMS_DIR)
+    strm_count = await asyncio.to_thread(count_strm_files, STREAMS_DIR)
+    streams["strm_count"] = strm_count
     isolation = await asyncio.to_thread(check_streams_isolation)
     return {
         "timestamp": utc_now_iso(),
         "torrent": torrent,
         "streams": streams,
         "isolation": isolation,
+        "shortcuts": [
+            {"id": "jellyfin", "name": "Jellyfin", "role": "Servidor de mídia e transcoding", "node": "windows", "port": 8096},
+            {"id": "seerr", "name": "Seerr", "role": "Pedidos de filmes e séries", "node": "vps", "port": 5055},
+            {"id": "jellystat", "name": "Jellystat", "role": "Métricas e histórico de reprodução", "node": "vps", "port": 3005},
+            {"id": "bazarr", "name": "Bazarr", "role": "Legendas automáticas (PT-BR)", "node": "windows", "port": 6767},
+            {"id": "ersatztv", "name": "ErsatzTV", "role": "Canais lineares / IPTV local", "node": "windows", "port": 8409},
+        ],
     }

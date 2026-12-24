@@ -1,7 +1,6 @@
 ---
-import '../styles/global.css';
+import '../styles/admin.css';
 import AdminAuthGate from '../components/admin/AdminAuthGate.astro';
-import CyberTiltScript from '../components/CyberTiltScript.astro';
 import type { AdminAuthState } from '../lib/admin-auth';
 
 interface Props {
@@ -18,14 +17,15 @@ const auth: AdminAuthState = Astro.locals.adminAuth ?? {
   reason: 'missing-context',
   message: 'Sessão não autenticada. Acesso bloqueado por segurança.',
   orchestratorConfigured: false,
+  passwordLoginEnabled: false,
 };
 
 const navItems = [
-  { id: 'overview', label: 'Visão Geral', href: '/admin' },
-  { id: 'services', label: 'Serviços & Logs', href: '/admin/servicos' },
-  { id: 'audit', label: 'Auditoria', href: '/admin/auditoria' },
-  { id: 'settings', label: 'Config. & Backups', href: '/admin/configuracoes' },
-  { id: 'libraries', label: 'Bibliotecas', href: '/admin/bibliotecas' },
+  { id: 'overview', code: '01', label: 'Visão Geral', href: '/admin' },
+  { id: 'services', code: '02', label: 'Serviços & Logs', href: '/admin/servicos' },
+  { id: 'audit', code: '03', label: 'Auditoria', href: '/admin/auditoria' },
+  { id: 'settings', code: '04', label: 'Config. & Backups', href: '/admin/configuracoes' },
+  { id: 'libraries', code: '05', label: 'Bibliotecas', href: '/admin/bibliotecas' },
 ] as const;
 ---
 
@@ -34,38 +34,34 @@ const navItems = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title} — Admin | Site Horda</title>
+    <title>{title} — Horda Ops</title>
     <meta name="robots" content="noindex, nofollow, noarchive" />
-    <meta name="theme-color" content="#05050A" />
+    <meta name="theme-color" content="#0B0A0C" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Syne:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-obsidian text-zinc-100 antialiased selection:bg-cyan-400/25 selection:text-white">
+  <body class="bg-obsidian text-ink antialiased">
     {
       !auth.authenticated ? (
         <AdminAuthGate auth={auth} />
       ) : (
         <div class="min-h-screen lg:flex">
-          <aside class="hidden w-64 shrink-0 flex-col border-r border-cyan-400/20 bg-surface/90 backdrop-blur-xl lg:flex">
-            <div class="flex h-16 items-center gap-2.5 border-b border-cyan-400/15 px-6">
-              <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-400/40 bg-surface-elevated shadow-[0_0_16px_-4px_rgba(0,240,255,0.45)]">
-                <svg class="h-4 w-4" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                  <path d="M14 14H23V27H41V14H50V50H41V35H23V50H14V14Z" fill="#FF1E56" />
-                  <path d="M29 21L32 14L35 21L32 25L29 21Z" fill="#00F0FF" />
-                </svg>
-              </span>
-              <div>
-                <p class="font-display text-sm font-bold tracking-[0.14em] text-white">HORDA ADMIN</p>
-                <p class="cyber-hud-tag text-[9px] text-cyan-300/80">TAILSCALE MESH</p>
-              </div>
+          <aside class="hidden w-60 shrink-0 flex-col border-r admin-hairline bg-panel lg:flex">
+            <div class="border-b admin-hairline px-5 py-5">
+              <a href="/admin" class="block">
+                <span class="font-display text-lg font-extrabold tracking-tight text-ink">HORDA OPS</span>
+                <span class="admin-mono mt-1 block text-[10px] tracking-widest text-muted uppercase">
+                  Windows + VPS · Tailscale
+                </span>
+              </a>
             </div>
 
-            <nav class="flex-1 space-y-1.5 p-4" aria-label="Navegação administrativa">
+            <nav class="flex-1 py-4" aria-label="Seções do painel">
               {
                 navItems.map((item) => {
                   const isActive = item.id === activeNav;
@@ -73,107 +69,119 @@ const navItems = [
                     <a
                       href={item.href}
                       aria-current={isActive ? 'page' : undefined}
-                      class={`flex items-center justify-between rounded-xl px-3.5 py-2.5 font-mono text-xs font-medium tracking-wider uppercase transition-all ${
+                      class={`flex items-center gap-3 border-l-2 px-5 py-2.5 text-sm transition-colors ${
                         isActive
-                          ? 'border border-cyan-400/45 bg-cyan-400/10 text-cyan-300 shadow-[0_0_20px_-8px_rgba(0,240,255,0.55)]'
-                          : 'border border-transparent text-zinc-300 hover:border-white/10 hover:bg-white/5 hover:text-white'
+                          ? 'border-gold bg-elevated font-medium text-ink'
+                          : 'border-transparent text-muted hover:bg-white/[0.03] hover:text-ink'
                       }`}
                     >
+                      <span class={`admin-mono text-[11px] ${isActive ? 'text-gold' : 'text-inactive'}`}>
+                        {item.code}
+                      </span>
                       <span>{item.label}</span>
-                      {isActive && <span class="h-1.5 w-1.5 rounded-full bg-pink-500 shadow-[0_0_8px_#ff1e56]"></span>}
                     </a>
                   );
                 })
               }
             </nav>
 
-            <div class="border-t border-cyan-400/15 p-4 text-xs">
-              <div class="rounded-xl border border-cyan-400/20 bg-obsidian/80 p-3">
-                <p class="truncate font-semibold text-zinc-200">{auth.email}</p>
-                <p class="mt-1 font-mono text-[10px] text-cyan-300 uppercase">
-                  {auth.mode === 'local-dev' ? 'Prévia Dev Local' : 'Cloudflare Access Ativo'}
-                </p>
+            <div class="border-t admin-hairline px-5 py-4 text-xs">
+              <p class="truncate font-medium text-ink">{auth.email}</p>
+              <p class="admin-mono mt-0.5 text-[10px] text-muted uppercase">
+                {auth.mode === 'local-dev'
+                  ? 'prévia local dev'
+                  : auth.mode === 'owner-session'
+                    ? 'sessão proprietário'
+                    : 'cloudflare access'}
+              </p>
+
+              <div class="mt-4 flex flex-col gap-2">
+                {
+                  auth.mode === 'owner-session' && (
+                    <button
+                      type="button"
+                      id="owner-logout-btn"
+                      class="w-full cursor-pointer rounded-sm border border-crimson/40 px-3 py-1.5 text-left text-xs font-medium text-crimson transition-colors hover:bg-crimson/10"
+                    >
+                      Encerrar sessão
+                    </button>
+                  )
+                }
+                <a href="/" class="text-xs text-muted transition-colors hover:text-ink">
+                  ← Vitrine pública
+                </a>
               </div>
-              <a
-                href="/"
-                class="mt-3 inline-flex w-full items-center justify-center rounded-lg border border-white/15 px-3 py-2 font-mono text-[11px] font-medium tracking-wider text-zinc-300 uppercase transition-colors hover:border-cyan-400/45 hover:text-cyan-300"
-              >
-                Voltar ao site público
-              </a>
             </div>
           </aside>
 
           <div class="flex min-w-0 flex-1 flex-col">
-            <header class="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-cyan-400/20 bg-obsidian/85 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+            <header class="sticky top-0 z-30 flex h-14 items-center justify-between border-b admin-hairline bg-obsidian/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
               <div class="flex items-center gap-3">
                 <button
                   type="button"
                   id="admin-mobile-toggle"
-                  class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/30 bg-surface-elevated text-cyan-200 lg:hidden"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/15 text-ink lg:hidden"
                   aria-expanded="false"
                   aria-controls="admin-mobile-nav"
-                  aria-label="Abrir menu administrativo"
+                  aria-label="Abrir navegação"
                 >
-                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
                   </svg>
                 </button>
-                <h1 class="font-display text-lg font-bold text-white sm:text-xl">{title}</h1>
+                <span class="font-display text-sm font-bold text-ink lg:hidden">HORDA OPS</span>
+                <span class="admin-mono hidden text-xs text-muted lg:inline">
+                  /admin · {title}
+                </span>
               </div>
 
-              <div class="flex items-center gap-2.5">
+              <div class="flex items-center gap-3">
                 <span
-                  class={`cyber-hud-tag hidden rounded-full border px-3 py-1 text-[10px] font-semibold sm:inline-flex ${
-                    auth.orchestratorConfigured
-                      ? 'border-cyan-400/40 bg-cyan-400/10 text-cyan-300'
-                      : 'border-yellow-400/40 bg-yellow-400/10 text-yellow-300'
+                  class={`admin-mono inline-flex items-center gap-1.5 text-[11px] ${
+                    auth.orchestratorConfigured ? 'text-ok' : 'text-gold'
                   }`}
                 >
-                  {auth.orchestratorConfigured ? 'Orquestrador vinculado' : 'Orquestrador pendente'}
+                  <span class={`h-1.5 w-1.5 rounded-full ${auth.orchestratorConfigured ? 'bg-ok' : 'bg-gold'}`}></span>
+                  <span>{auth.orchestratorConfigured ? 'ponte ativa' : 'ponte pendente'}</span>
                 </span>
-                <a
-                  href="/"
-                  class="rounded-lg border border-cyan-400/25 px-3 py-1.5 font-mono text-[11px] font-medium text-cyan-200 hover:border-pink-500/60 lg:hidden"
-                >
-                  Site
-                </a>
               </div>
             </header>
 
             <nav
               id="admin-mobile-nav"
-              class="hidden border-b border-cyan-400/15 bg-surface px-4 py-3 lg:hidden"
-              aria-label="Menu mobile administrativo"
+              class="hidden border-b admin-hairline bg-panel px-4 py-2 lg:hidden"
+              aria-label="Navegação mobile"
             >
-              <div class="flex flex-wrap gap-2">
+              <div class="flex flex-wrap gap-1.5">
                 {
-                  navItems.map((item) => (
-                    <a
-                      href={item.href}
-                      aria-current={item.id === activeNav ? 'page' : undefined}
-                      class={`rounded-lg px-3 py-2 font-mono text-[11px] font-semibold uppercase ${
-                        item.id === activeNav
-                          ? 'bg-pink-600 text-white'
-                          : 'border border-cyan-400/20 bg-obsidian text-zinc-300'
-                      }`}
-                    >
-                      {item.label}
-                    </a>
-                  ))
+                  navItems.map((item) => {
+                    const isActive = item.id === activeNav;
+                    return (
+                      <a
+                        href={item.href}
+                        aria-current={isActive ? 'page' : undefined}
+                        class={`rounded-sm px-2.5 py-1.5 text-xs font-medium ${
+                          isActive
+                            ? 'bg-crimson text-ink'
+                            : 'border border-white/10 text-muted'
+                        }`}
+                      >
+                        {item.label}
+                      </a>
+                    );
+                  })
                 }
               </div>
             </nav>
 
-            <main class="cyber-scene flex-1 p-4 sm:p-6 lg:p-8">
-              <div class="mx-auto max-w-6xl space-y-6">
+            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+              <div class="mx-auto max-w-6xl space-y-8">
                 {
                   !auth.orchestratorConfigured && (
-                    <div class="rounded-2xl border border-yellow-400/40 bg-yellow-400/10 px-5 py-4 text-sm text-yellow-100">
-                      <p class="font-semibold text-yellow-300">Ponte com o orquestrador ainda não configurada</p>
-                      <p class="mt-1 text-xs leading-relaxed text-zinc-200">
-                        Os secrets <code class="rounded bg-black/40 px-1.5 py-0.5 text-yellow-200">ADMIN_API_BASE_URL</code> e{' '}
-                        <code class="rounded bg-black/40 px-1.5 py-0.5 text-yellow-200">ADMIN_API_TOKEN</code> ainda não foram definidos neste ambiente.
-                        Consulte <code class="rounded bg-black/40 px-1.5 py-0.5 text-yellow-200">docs/cloudflare-access-setup.md</code> para concluir o vínculo via túnel privado.
+                    <div class="border-l-2 border-gold bg-panel px-4 py-3 text-xs leading-relaxed text-muted">
+                      <p class="font-medium text-ink">Orquestrador ainda não vinculado</p>
+                      <p class="mt-0.5">
+                        Configure <span class="admin-mono text-ink">ADMIN_API_BASE_URL</span> e <span class="admin-mono text-ink">ADMIN_API_TOKEN</span> em <span class="admin-mono text-ink">.dev.vars</span> (local) ou via <span class="admin-mono text-ink">wrangler secret put</span> (produção).
                       </p>
                     </div>
                   )
@@ -190,14 +198,24 @@ const navItems = [
       (() => {
         const btn = document.getElementById('admin-mobile-toggle');
         const nav = document.getElementById('admin-mobile-nav');
-        if (!btn || !nav) return;
-        btn.addEventListener('click', () => {
-          const isOpen = !nav.classList.contains('hidden');
-          nav.classList.toggle('hidden', isOpen);
-          btn.setAttribute('aria-expanded', String(!isOpen));
-        });
+        if (btn && nav) {
+          btn.addEventListener('click', () => {
+            const isOpen = !nav.classList.contains('hidden');
+            nav.classList.toggle('hidden', isOpen);
+            btn.setAttribute('aria-expanded', String(!isOpen));
+          });
+        }
+        const logoutBtn = document.getElementById('owner-logout-btn');
+        if (logoutBtn) {
+          logoutBtn.addEventListener('click', async () => {
+            try {
+              await fetch('/api/admin/auth/logout', { method: 'POST' });
+            } finally {
+              window.location.href = '/admin';
+            }
+          });
+        }
       })();
     </script>
-    <CyberTiltScript />
   </body>
 </html>

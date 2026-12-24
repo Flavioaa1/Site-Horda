@@ -15,103 +15,97 @@ const namingSchemes = [
     file: '{Series TitleYear} - S{season:00}E{episode:00} - {Episode CleanTitle} [{Quality Full} {MediaInfo VideoCodec} {MediaInfo AudioCodec}]',
   },
   {
-    title: 'Padrão de Isolamento & Hardlinks',
-    folder: 'Downloads ativos em E:\\Torrent • Bibliotecas curadas em H:\\Streams',
-    file: 'Nunca configurar save_path do qBittorrent dentro de H:\\Streams.',
+    title: 'Isolamento de Diretórios',
+    folder: 'E:\\Torrent (downloads e seeding)  |  H:\\Streams (mídia curada)',
+    file: 'Nunca configurar DefaultSavePath do qBittorrent dentro de H:\\Streams.',
   },
 ];
 ---
 
-<AdminLayout title="Configurações & Backups" activeNav="settings">
-  <section class="space-y-4">
+<AdminLayout title="Config. & Backups" activeNav="settings">
+  <header class="flex flex-col gap-4 border-b admin-hairline pb-5 sm:flex-row sm:items-end sm:justify-between">
     <div>
-      <p class="text-xs font-semibold tracking-widest text-yellow-400 uppercase">Padrão de Organização</p>
-      <h2 class="mt-1 font-display text-xl font-bold text-white">Naming Schemes recomendados</h2>
+      <h1 class="font-display text-2xl font-bold text-ink sm:text-3xl">Configurações & Backups</h1>
+      <p class="mt-1 text-sm text-muted">
+        Snapshots de configuração em <span class="admin-mono text-ink">H:\MediaCenter\backups\</span> e padrões de nomenclatura *Arr.
+      </p>
     </div>
 
-    <div class="grid grid-cols-1 gap-4">
-      {
-        namingSchemes.map((scheme) => (
-          <article class="horda-card rounded-2xl p-5">
-            <h3 class="font-display text-base font-bold text-white">{scheme.title}</h3>
-            <div class="mt-3 space-y-2.5 text-xs">
-              <div class="rounded-xl border border-white/10 bg-obsidian/80 p-3">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-semibold text-yellow-300">Pasta</span>
-                  <button
-                    type="button"
-                    data-copy={scheme.folder}
-                    class="copy-btn cursor-pointer rounded-md border border-white/15 px-2 py-0.5 text-[11px] text-zinc-300 hover:border-yellow-400 hover:text-yellow-300"
-                  >
-                    Copiar
-                  </button>
-                </div>
-                <p class="mt-1 font-mono break-all text-zinc-200">{scheme.folder}</p>
-              </div>
-              <div class="rounded-xl border border-white/10 bg-obsidian/80 p-3">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-semibold text-yellow-300">Arquivo / Regra</span>
-                  <button
-                    type="button"
-                    data-copy={scheme.file}
-                    class="copy-btn cursor-pointer rounded-md border border-white/15 px-2 py-0.5 text-[11px] text-zinc-300 hover:border-yellow-400 hover:text-yellow-300"
-                  >
-                    Copiar
-                  </button>
-                </div>
-                <p class="mt-1 font-mono break-all text-zinc-200">{scheme.file}</p>
-              </div>
-            </div>
-          </article>
-        ))
-      }
+    <div class="inline-flex border border-white/15 bg-panel p-0.5" role="tablist" aria-label="Abas de configuração">
+      <button type="button" role="tab" id="tab-backups" aria-selected="true" aria-controls="panel-backups" class="cfg-tab cursor-pointer bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink">
+        Snapshots & Backups
+      </button>
+      <button type="button" role="tab" id="tab-naming" aria-selected="false" aria-controls="panel-naming" class="cfg-tab cursor-pointer px-3.5 py-1.5 text-xs font-medium text-muted">
+        Naming Schemes
+      </button>
     </div>
-  </section>
+  </header>
 
-  <section class="space-y-4">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p class="text-xs font-semibold tracking-widest text-yellow-400 uppercase">Snapshots de Configuração</p>
-        <h2 class="mt-1 font-display text-xl font-bold text-white">Backups em H:\MediaCenter\backups\</h2>
-      </div>
+  <div id="backup-alert" class="hidden border-l-2 border-crimson bg-panel px-4 py-3 text-xs text-ink" role="alert"></div>
+  <div id="backup-feedback" class="hidden border-l-2 border-ok bg-panel px-4 py-3 text-xs text-ink" role="status"></div>
+
+  <section id="panel-backups" role="tabpanel" aria-labelledby="tab-backups" class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-xs text-muted">
+        Inclui arquivos <span class="admin-mono text-ink">.ini, .xml, .json, .yaml, .conf</span> das configs (sem mídias).
+      </p>
       <div class="flex gap-2">
-        <button
-          id="reload-backups"
-          type="button"
-          class="cursor-pointer rounded-xl border border-yellow-500/40 bg-surface-elevated px-4 py-2 text-xs font-semibold text-yellow-300 hover:bg-yellow-500/10"
-        >
+        <button id="reload-backups" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-3.5 py-2 text-xs font-medium">
           Atualizar lista
         </button>
-        <button
-          id="create-backup"
-          type="button"
-          class="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500"
-        >
-          Criar Backup Agora
+        <button id="create-backup" type="button" class="admin-btn-primary cursor-pointer rounded-sm px-4 py-2 text-xs font-semibold">
+          Criar snapshot agora
         </button>
       </div>
     </div>
 
-    <div id="backup-alert" class="hidden rounded-2xl border border-red-500/40 bg-red-600/15 px-5 py-4 text-sm text-red-100" role="alert"></div>
-    <div id="backup-feedback" class="hidden rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100" role="status"></div>
-
-    <div class="horda-card overflow-x-auto rounded-2xl">
-      <table class="min-w-full divide-y divide-white/10 text-left text-xs">
-        <thead class="bg-obsidian/70 text-zinc-400 uppercase">
+    <div class="admin-panel overflow-x-auto rounded-sm">
+      <table class="min-w-full divide-y divide-white/[0.07] text-left text-xs">
+        <thead class="bg-elevated/60 text-muted">
           <tr>
-            <th scope="col" class="px-5 py-3 font-semibold">Arquivo</th>
-            <th scope="col" class="px-5 py-3 font-semibold">Data</th>
-            <th scope="col" class="px-5 py-3 font-semibold">Tamanho</th>
-            <th scope="col" class="px-5 py-3 font-semibold">SHA-256</th>
+            <th scope="col" class="admin-mono px-4 py-3 text-[10px] font-medium tracking-wider uppercase">Arquivo</th>
+            <th scope="col" class="admin-mono px-4 py-3 text-[10px] font-medium tracking-wider uppercase">Data</th>
+            <th scope="col" class="admin-mono px-4 py-3 text-[10px] font-medium tracking-wider uppercase">Tamanho</th>
+            <th scope="col" class="admin-mono px-4 py-3 text-[10px] font-medium tracking-wider uppercase">SHA-256</th>
           </tr>
         </thead>
-        <tbody id="backups-tbody" class="divide-y divide-white/10 text-zinc-200">
+        <tbody id="backups-tbody" class="divide-y divide-white/[0.06] text-ink">
           <tr>
-            <td colspan="4" class="px-5 py-6 text-zinc-400">Carregando snapshots...</td>
+            <td colspan="4" class="px-4 py-6"><div class="admin-skeleton h-5 w-full rounded-sm"></div></td>
           </tr>
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section id="panel-naming" role="tabpanel" aria-labelledby="tab-naming" class="hidden space-y-4">
+    {
+      namingSchemes.map((scheme) => (
+        <article class="admin-panel rounded-sm p-5">
+          <h2 class="font-display text-base font-bold text-ink">{scheme.title}</h2>
+          <div class="mt-3 space-y-3 text-xs">
+            <div class="border admin-hairline bg-obsidian p-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="admin-mono text-[10px] font-medium tracking-wider text-gold uppercase">Pasta</span>
+                <button type="button" data-copy={scheme.folder} aria-label={`Copiar pasta de ${scheme.title}`} class="copy-btn admin-btn-ghost cursor-pointer rounded-sm px-2 py-0.5 text-[11px]">
+                  Copiar
+                </button>
+              </div>
+              <p class="admin-mono mt-1.5 break-all text-ink/90">{scheme.folder}</p>
+            </div>
+            <div class="border admin-hairline bg-obsidian p-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="admin-mono text-[10px] font-medium tracking-wider text-gold uppercase">Arquivo / Regra</span>
+                <button type="button" data-copy={scheme.file} aria-label={`Copiar regra de ${scheme.title}`} class="copy-btn admin-btn-ghost cursor-pointer rounded-sm px-2 py-0.5 text-[11px]">
+                  Copiar
+                </button>
+              </div>
+              <p class="admin-mono mt-1.5 break-all text-ink/90">{scheme.file}</p>
+            </div>
+          </div>
+        </article>
+      ))
+    }
   </section>
 
   <script is:inline>
@@ -120,6 +114,23 @@ const namingSchemes = [
       const alertBox = document.getElementById('backup-alert');
       const feedbackBox = document.getElementById('backup-feedback');
       const createBtn = document.getElementById('create-backup');
+
+      const tabBackups = document.getElementById('tab-backups');
+      const tabNaming = document.getElementById('tab-naming');
+      const panelBackups = document.getElementById('panel-backups');
+      const panelNaming = document.getElementById('panel-naming');
+
+      const switchTab = (mode) => {
+        const isBackups = mode === 'backups';
+        tabBackups?.setAttribute('aria-selected', String(isBackups));
+        tabNaming?.setAttribute('aria-selected', String(!isBackups));
+        if (tabBackups) tabBackups.className = isBackups ? 'cfg-tab cursor-pointer bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink' : 'cfg-tab cursor-pointer px-3.5 py-1.5 text-xs font-medium text-muted';
+        if (tabNaming) tabNaming.className = !isBackups ? 'cfg-tab cursor-pointer bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink' : 'cfg-tab cursor-pointer px-3.5 py-1.5 text-xs font-medium text-muted';
+        panelBackups?.classList.toggle('hidden', !isBackups);
+        panelNaming?.classList.toggle('hidden', isBackups);
+      };
+      tabBackups?.addEventListener('click', () => switchTab('backups'));
+      tabNaming?.addEventListener('click', () => switchTab('naming'));
 
       const showAlert = (msg) => {
         if (!alertBox) return;
@@ -145,8 +156,8 @@ const namingSchemes = [
           const tr = document.createElement('tr');
           const td = document.createElement('td');
           td.colSpan = 4;
-          td.className = 'px-5 py-6 text-zinc-400';
-          td.textContent = 'Nenhum snapshot encontrado ainda.';
+          td.className = 'px-4 py-8 text-center text-xs text-muted';
+          td.textContent = '0 snapshots encontrados em H:\\MediaCenter\\backups\\. Clique em "Criar snapshot agora" para gerar o primeiro.';
           tr.appendChild(td);
           tbody.appendChild(tr);
           return;
@@ -154,16 +165,16 @@ const namingSchemes = [
         for (const item of backups) {
           const tr = document.createElement('tr');
           const tdFile = document.createElement('td');
-          tdFile.className = 'px-5 py-3.5 font-mono text-white';
+          tdFile.className = 'admin-mono px-4 py-3 text-ink';
           tdFile.textContent = item.filename;
           const tdDate = document.createElement('td');
-          tdDate.className = 'px-5 py-3.5 text-zinc-300';
+          tdDate.className = 'admin-mono px-4 py-3 text-muted';
           tdDate.textContent = item.created_at ? new Date(item.created_at).toLocaleString('pt-BR') : '—';
           const tdSize = document.createElement('td');
-          tdSize.className = 'px-5 py-3.5 text-zinc-300';
+          tdSize.className = 'admin-mono px-4 py-3 text-muted';
           tdSize.textContent = formatSize(item.size_bytes);
           const tdHash = document.createElement('td');
-          tdHash.className = 'px-5 py-3.5 font-mono text-[11px] text-zinc-400';
+          tdHash.className = 'admin-mono px-4 py-3 text-[11px] text-muted';
           tdHash.textContent = (item.sha256 || '').slice(0, 16) + ((item.sha256 || '').length > 16 ? '…' : '');
           tdHash.title = item.sha256 || '';
           tr.append(tdFile, tdDate, tdSize, tdHash);
@@ -191,7 +202,7 @@ const namingSchemes = [
         alertBox?.classList.add('hidden');
         feedbackBox?.classList.add('hidden');
         createBtn.setAttribute('disabled', 'true');
-        createBtn.textContent = 'Gerando snapshot...';
+        createBtn.textContent = 'Gerando…';
         try {
           const res = await fetch('/api/admin/backups', {
             method: 'POST',
@@ -209,7 +220,7 @@ const namingSchemes = [
           showAlert('Erro de rede ao criar snapshot.');
         } finally {
           createBtn.removeAttribute('disabled');
-          createBtn.textContent = 'Criar Backup Agora';
+          createBtn.textContent = 'Criar snapshot agora';
         }
       });
 
@@ -220,9 +231,9 @@ const namingSchemes = [
           if (!text) return;
           try {
             await navigator.clipboard.writeText(text);
-            showFeedback('Naming scheme copiado para a área de transferência.');
+            showFeedback('Regra copiada para a área de transferência.');
           } catch {
-            showAlert('Permissão negada ao copiar para a área de transferência.');
+            showAlert('Permissão negada ao copiar.');
           }
         });
       });

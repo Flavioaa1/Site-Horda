@@ -5,78 +5,122 @@ export const prerender = false;
 ---
 
 <AdminLayout title="Serviços & Logs" activeNav="services">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar serviços por nó">
-      <button type="button" data-filter="all" aria-pressed="true" class="svc-filter cursor-pointer rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white">
-        Todos
+  <header class="flex flex-col gap-4 border-b admin-hairline pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="font-display text-2xl font-bold text-ink sm:text-3xl">Serviços & Logs</h1>
+      <p class="mt-1 text-sm text-muted">
+        Controle direto da pilha *Arr, Jellyfin, ErsatzTV e qBittorrent no PC Windows + containers Docker na VPS.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="inline-flex border border-white/15 bg-panel p-0.5" role="group" aria-label="Filtrar por nó">
+        <button type="button" data-filter="all" aria-pressed="true" class="svc-filter cursor-pointer px-3 py-1.5 text-xs font-medium bg-elevated text-ink">
+          Todos
+        </button>
+        <button type="button" data-filter="windows" aria-pressed="false" class="svc-filter cursor-pointer px-3 py-1.5 text-xs font-medium text-muted">
+          PC Windows
+        </button>
+        <button type="button" data-filter="vps" aria-pressed="false" class="svc-filter cursor-pointer px-3 py-1.5 text-xs font-medium text-muted">
+          VPS Ubuntu
+        </button>
+      </div>
+
+      <button id="reload-services" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-3.5 py-2 text-xs font-medium">
+        Recarregar
       </button>
-      <button type="button" data-filter="windows" aria-pressed="false" class="svc-filter cursor-pointer rounded-xl border border-white/10 bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-zinc-300">
-        Nó Windows
-      </button>
-      <button type="button" data-filter="vps" aria-pressed="false" class="svc-filter cursor-pointer rounded-xl border border-white/10 bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-zinc-300">
-        Nó VPS
+    </div>
+  </header>
+
+  <div id="services-alert" class="hidden border-l-2 border-crimson bg-panel px-4 py-3 text-xs text-ink" role="alert"></div>
+  <div id="services-feedback" class="hidden border-l-2 border-ok bg-panel px-4 py-3 text-xs text-ink" role="status"></div>
+
+  <div class="admin-panel overflow-x-auto rounded-sm">
+    <table class="min-w-full divide-y divide-white/[0.07] text-left text-xs">
+      <thead class="bg-elevated/60 text-muted">
+        <tr>
+          <th scope="col" class="admin-mono px-4 py-3 text-[10px] font-medium tracking-wider uppercase">Serviço</th>
+          <th scope="col" class="admin-mono px-4 py-3 text-[10px] font-medium tracking-wider uppercase">Nó</th>
+          <th scope="col" class="admin-mono px-4 py-3 text-[10px] font-medium tracking-wider uppercase">Porta / Tipo</th>
+          <th scope="col" class="admin-mono px-4 py-3 text-[10px] font-medium tracking-wider uppercase">Estado</th>
+          <th scope="col" class="admin-mono px-4 py-3 text-[10px] font-medium tracking-wider uppercase">Latência</th>
+          <th scope="col" class="admin-mono px-4 py-3 text-right text-[10px] font-medium tracking-wider uppercase">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="services-tbody" class="divide-y divide-white/[0.06]">
+        <tr>
+          <td colspan="6" class="px-4 py-6">
+            <div class="admin-skeleton h-5 w-full rounded-sm"></div>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="6" class="px-4 py-6">
+            <div class="admin-skeleton h-5 w-4/5 rounded-sm"></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Gaveta lateral de logs (divulgação progressiva) -->
+  <div id="logs-backdrop" class="fixed inset-0 z-40 hidden bg-black/60"></div>
+  <aside
+    id="logs-drawer"
+    data-open="false"
+    aria-label="Leitor de logs"
+    class="admin-drawer fixed inset-y-0 right-0 z-50 flex w-full max-w-2xl flex-col border-l admin-hairline bg-panel shadow-2xl"
+  >
+    <div class="flex items-start justify-between gap-4 border-b admin-hairline px-5 py-4">
+      <div>
+        <h2 id="logs-title" class="font-display text-lg font-bold text-ink">Logs</h2>
+        <p id="logs-meta" class="admin-mono mt-0.5 text-[11px] text-muted">—</p>
+      </div>
+      <button id="logs-close" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-2.5 py-1 text-xs" aria-label="Fechar gaveta de logs">
+        Fechar
       </button>
     </div>
 
-    <button
-      id="reload-services"
-      type="button"
-      class="inline-flex cursor-pointer items-center justify-center rounded-xl border border-yellow-500/40 bg-surface-elevated px-4 py-2 text-xs font-semibold text-yellow-300 hover:bg-yellow-500/10"
-    >
-      Recarregar status
-    </button>
-  </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b admin-hairline bg-elevated/40 px-5 py-2.5">
+      <select
+        id="logs-lines"
+        aria-label="Quantidade de linhas"
+        class="admin-mono rounded-sm border border-white/15 bg-obsidian px-2.5 py-1 text-xs text-ink"
+      >
+        <option value="50">50 linhas</option>
+        <option value="100" selected>100 linhas</option>
+        <option value="200">200 linhas</option>
+        <option value="500">500 linhas</option>
+      </select>
 
-  <div id="services-alert" class="hidden rounded-2xl border border-red-500/40 bg-red-600/15 px-5 py-4 text-sm text-red-100" role="alert"></div>
-  <div id="services-feedback" class="hidden rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100" role="status"></div>
-
-  <div id="services-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2">
-    <div class="horda-card rounded-2xl p-6 text-sm text-zinc-400">Carregando serviços...</div>
-  </div>
-
-  <section id="logs-panel" class="horda-card hidden rounded-2xl p-6">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h2 id="logs-title" class="font-display text-lg font-bold text-white">Logs</h2>
-        <p id="logs-meta" class="text-xs text-zinc-400">—</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <select
-          id="logs-lines"
-          aria-label="Quantidade de linhas de log"
-          class="rounded-lg border border-white/15 bg-obsidian px-2.5 py-1.5 text-xs text-white"
-        >
-          <option value="50">50 linhas</option>
-          <option value="100" selected>100 linhas</option>
-          <option value="200">200 linhas</option>
-          <option value="500">500 linhas</option>
-        </select>
-        <button id="logs-refresh" type="button" class="cursor-pointer rounded-lg border border-yellow-500/40 px-3 py-1.5 text-xs font-semibold text-yellow-300">
+      <div class="flex gap-2">
+        <button id="logs-refresh" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-3 py-1 text-xs">
           Recarregar
         </button>
-        <button id="logs-copy" type="button" class="cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-200">
+        <button id="logs-copy" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-3 py-1 text-xs">
           Copiar
         </button>
       </div>
     </div>
 
-    <pre
-      id="logs-output"
-      tabindex="0"
-      aria-label="Saída de logs do serviço selecionado"
-      class="mt-4 max-h-96 overflow-auto rounded-xl border border-white/10 bg-obsidian p-4 font-mono text-xs leading-relaxed text-zinc-300"
-    ></pre>
-  </section>
+    <div class="flex-1 overflow-auto bg-obsidian p-4">
+      <pre
+        id="logs-output"
+        tabindex="0"
+        aria-label="Conteúdo sanitizado do log"
+        class="admin-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words text-ink/90"
+      ></pre>
+    </div>
+  </aside>
 
-  <dialog id="restart-modal" aria-labelledby="restart-modal-title" class="m-auto w-full max-w-md rounded-2xl border border-white/15 bg-surface p-6 text-zinc-100 backdrop:bg-black/75">
-    <h3 id="restart-modal-title" class="font-display text-lg font-bold text-white">Confirmar reinício</h3>
-    <p id="restart-modal-text" class="mt-2 text-sm text-zinc-300"></p>
-    <div class="mt-6 flex justify-end gap-3">
-      <button id="restart-cancel" type="button" class="cursor-pointer rounded-xl border border-white/15 px-4 py-2 text-xs font-semibold text-zinc-200">
+  <dialog id="restart-modal" aria-labelledby="restart-modal-title" class="m-auto w-full max-w-md border border-white/15 bg-panel p-6 text-ink backdrop:bg-black/75">
+    <h3 id="restart-modal-title" class="font-display text-lg font-bold text-ink">Confirmar reinício</h3>
+    <p id="restart-modal-text" class="mt-2 text-sm text-muted"></p>
+    <div class="mt-6 flex justify-end gap-2.5">
+      <button id="restart-cancel" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-4 py-2 text-xs font-medium">
         Cancelar
       </button>
-      <button id="restart-confirm" type="button" class="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500">
-        Confirmar Restart
+      <button id="restart-confirm" type="button" class="admin-btn-primary cursor-pointer rounded-sm px-4 py-2 text-xs font-semibold">
+        Reiniciar serviço
       </button>
     </div>
   </dialog>
@@ -88,10 +132,11 @@ export const prerender = false;
       let pendingRestart = null;
       let activeLogTarget = null;
 
-      const grid = document.getElementById('services-grid');
+      const tbody = document.getElementById('services-tbody');
       const alertBox = document.getElementById('services-alert');
       const feedbackBox = document.getElementById('services-feedback');
-      const logsPanel = document.getElementById('logs-panel');
+      const drawer = document.getElementById('logs-drawer');
+      const backdrop = document.getElementById('logs-backdrop');
       const logsTitle = document.getElementById('logs-title');
       const logsMeta = document.getElementById('logs-meta');
       const logsOutput = document.getElementById('logs-output');
@@ -109,120 +154,141 @@ export const prerender = false;
         feedbackBox.textContent = msg;
         feedbackBox.classList.remove('hidden');
       };
-      const clearBanners = () => {
-        alertBox?.classList.add('hidden');
-        feedbackBox?.classList.add('hidden');
+      const openDrawer = () => {
+        backdrop?.classList.remove('hidden');
+        drawer?.setAttribute('data-open', 'true');
+      };
+      const closeDrawer = () => {
+        drawer?.setAttribute('data-open', 'false');
+        backdrop?.classList.add('hidden');
       };
 
       const fetchLogs = async (target, id, name) => {
         activeLogTarget = { target, id, name };
-        logsPanel?.classList.remove('hidden');
-        if (logsTitle) logsTitle.textContent = `Logs — ${name} (${target.toUpperCase()})`;
-        if (logsMeta) logsMeta.textContent = 'Carregando últimas linhas sanitizadas...';
+        openDrawer();
+        if (logsTitle) logsTitle.textContent = `${name}`;
+        if (logsMeta) logsMeta.textContent = `carregando últimas linhas (${target})…`;
         if (logsOutput) logsOutput.textContent = '';
 
         const count = logsLines?.value || '100';
         try {
-          const res = await fetch(`/api/admin/services/${target}/${id}/logs?lines=${encodeURIComponent(count)}`);
+          const res = await fetch(`/api/admin/services/${encodeURIComponent(target)}/${encodeURIComponent(id)}/logs?lines=${encodeURIComponent(count)}`);
           const data = await res.json();
           if (!res.ok) {
             if (logsMeta) logsMeta.textContent = data?.detail || data?.message || `HTTP ${res.status}`;
+            if (logsOutput) logsOutput.textContent = 'Não foi possível ler os logs deste serviço.';
             return;
           }
           const lines = Array.isArray(data.lines) ? data.lines : [];
-          if (logsMeta) logsMeta.textContent = data.file ? `Arquivo: ${data.file} • ${lines.length} linhas` : data.message || 'Sem arquivo de log.';
-          if (logsOutput) logsOutput.textContent = lines.length ? lines.join('\n') : '(Nenhuma linha de log retornada)';
+          if (logsMeta) logsMeta.textContent = data.file ? `${data.file} · ${lines.length} linhas` : data.message || 'sem arquivo de log';
+          if (logsOutput) {
+            logsOutput.textContent = lines.length
+              ? lines.join('\n')
+              : 'Nenhuma linha encontrada neste log (arquivo vazio ou ainda não gerado).';
+          }
         } catch {
-          if (logsMeta) logsMeta.textContent = 'Falha de rede ao consultar logs.';
+          if (logsMeta) logsMeta.textContent = 'erro de rede';
+          if (logsOutput) logsOutput.textContent = 'Falha ao contatar /api/admin/services.';
         }
       };
 
-      const renderServices = () => {
-        if (!grid) return;
-        grid.innerHTML = '';
+      const renderTable = () => {
+        if (!tbody) return;
+        tbody.innerHTML = '';
         const list = cachedServices.filter((s) => currentFilter === 'all' || s.target === currentFilter);
+
         if (list.length === 0) {
-          const empty = document.createElement('div');
-          empty.className = 'horda-card rounded-2xl p-6 text-sm text-zinc-400';
-          empty.textContent = 'Nenhum serviço disponível neste filtro.';
-          grid.appendChild(empty);
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 6;
+          td.className = 'px-4 py-8 text-center text-xs text-muted';
+          td.textContent = 'Nenhum serviço encontrado para este filtro.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
           return;
         }
 
+        // Serviços parados/degradados aparecem primeiro (hierarquia por criticidade)
+        const order = { offline: 0, degraded: 1, unknown: 2, online: 3 };
+        list.sort((a, b) => (order[a.status] ?? 4) - (order[b.status] ?? 4));
+
         for (const svc of list) {
-          const card = document.createElement('article');
-          card.className = 'horda-card flex flex-col justify-between gap-4 rounded-2xl p-5';
+          const tr = document.createElement('tr');
+          if (svc.status === 'offline') tr.className = 'bg-crimson/[0.06]';
 
-          const top = document.createElement('div');
-          top.className = 'flex items-start justify-between gap-3';
-          const info = document.createElement('div');
-          const nameEl = document.createElement('h3');
-          nameEl.className = 'font-display text-base font-bold text-white';
-          nameEl.textContent = svc.name;
-          const sub = document.createElement('p');
-          sub.className = 'mt-1 text-xs text-zinc-400';
-          const portLabel = svc.port ? `porta interna :${svc.port}` : 'container Docker';
-          const latencyLabel = svc.latency_ms != null ? ` • ${svc.latency_ms} ms` : '';
-          sub.textContent = `${svc.target.toUpperCase()} • ${portLabel}${latencyLabel}`;
-          info.append(nameEl, sub);
+          const tdName = document.createElement('td');
+          tdName.className = 'px-4 py-3.5 font-medium text-ink';
+          tdName.textContent = svc.name;
 
+          const tdNode = document.createElement('td');
+          tdNode.className = 'admin-mono px-4 py-3.5 text-[11px] text-muted uppercase';
+          tdNode.textContent = svc.target;
+
+          const tdPort = document.createElement('td');
+          tdPort.className = 'admin-mono px-4 py-3.5 text-[11px] text-muted';
+          tdPort.textContent = svc.port ? `:${svc.port}` : 'docker';
+
+          const tdState = document.createElement('td');
+          tdState.className = 'px-4 py-3.5';
           const badge = document.createElement('span');
-          const isOnline = svc.status === 'online';
-          const isDegraded = svc.status === 'degraded';
-          badge.className = isOnline
-            ? 'rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300'
-            : isDegraded
-              ? 'rounded-full bg-yellow-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-yellow-300'
-              : 'rounded-full bg-red-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-red-300';
-          badge.textContent = isOnline ? 'Online' : isDegraded ? 'Degradado' : 'Offline';
-          top.append(info, badge);
+          const st = svc.status;
+          badge.className = `admin-mono text-[11px] font-medium ${
+            st === 'online' ? 'text-ok' : st === 'degraded' || st === 'unknown' ? 'text-gold' : 'text-crimson'
+          }`;
+          badge.textContent = st === 'online' ? 'online' : st === 'degraded' ? 'degradado' : st === 'unknown' ? 'indisponível' : 'parado';
+          tdState.appendChild(badge);
 
-          const actions = document.createElement('div');
-          actions.className = 'flex flex-wrap gap-2';
+          const tdLat = document.createElement('td');
+          tdLat.className = 'admin-mono px-4 py-3.5 text-[11px] text-muted';
+          tdLat.textContent = svc.latency_ms != null ? `${svc.latency_ms} ms` : '—';
+
+          const tdActions = document.createElement('td');
+          tdActions.className = 'px-4 py-3.5 text-right whitespace-nowrap';
 
           const logsBtn = document.createElement('button');
           logsBtn.type = 'button';
-          logsBtn.className = 'cursor-pointer rounded-lg border border-yellow-500/35 bg-obsidian px-3 py-1.5 text-xs font-semibold text-yellow-300 hover:bg-yellow-500/10';
-          logsBtn.textContent = 'Ver Logs';
+          logsBtn.className = 'admin-btn-ghost mr-2 cursor-pointer rounded-sm px-2.5 py-1 text-[11px] font-medium';
+          logsBtn.textContent = 'Logs';
           logsBtn.addEventListener('click', () => fetchLogs(svc.target, svc.id, svc.name));
 
+          const canRestart = svc.target === 'windows' || svc.restart_enabled === true;
           const restartBtn = document.createElement('button');
           restartBtn.type = 'button';
-          const canRestart = svc.target === 'windows' || svc.restart_enabled === true;
           restartBtn.disabled = !canRestart;
           restartBtn.className = canRestart
-            ? 'cursor-pointer rounded-lg bg-red-600/90 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500'
-            : 'cursor-not-allowed rounded-lg border border-white/10 px-3 py-1.5 text-xs font-semibold text-zinc-500';
-          restartBtn.textContent = canRestart ? 'Reiniciar' : 'Restart bloqueado (:ro)';
+            ? 'cursor-pointer rounded-sm border border-crimson/45 px-2.5 py-1 text-[11px] font-medium text-crimson hover:bg-crimson/10'
+            : 'cursor-not-allowed rounded-sm border border-white/10 px-2.5 py-1 text-[11px] text-inactive';
+          restartBtn.textContent = canRestart ? 'Reiniciar' : 'somente leitura';
           if (canRestart) {
             restartBtn.addEventListener('click', () => {
               pendingRestart = svc;
-              if (modalText) modalText.textContent = `Deseja reiniciar o serviço ${svc.name} no nó ${svc.target.toUpperCase()}?`;
+              if (modalText) modalText.textContent = `Reiniciar "${svc.name}" no nó ${svc.target.toUpperCase()}?`;
               modal?.showModal();
             });
           }
 
-          actions.append(logsBtn, restartBtn);
-          card.append(top, actions);
-          grid.appendChild(card);
+          tdActions.append(logsBtn, restartBtn);
+          tr.append(tdName, tdNode, tdPort, tdState, tdLat, tdActions);
+          tbody.appendChild(tr);
         }
       };
 
       const loadServices = async () => {
-        clearBanners();
+        alertBox?.classList.add('hidden');
+        feedbackBox?.classList.add('hidden');
         try {
           const res = await fetch('/api/admin/services', { headers: { Accept: 'application/json' } });
           const data = await res.json();
           if (!res.ok) {
             cachedServices = [];
-            renderServices();
+            renderTable();
             showAlert(data?.message || `Falha ao listar serviços (HTTP ${res.status}).`);
             return;
           }
           cachedServices = [...(data.windows || []), ...(data.vps || [])];
           if (data.windows_error) showAlert(data.windows_error);
           else if (data.docker_error) showAlert(data.docker_error);
-          renderServices();
+          renderTable();
         } catch {
           showAlert('Falha de rede ao consultar /api/admin/services.');
         }
@@ -235,14 +301,20 @@ export const prerender = false;
             const active = other === btn;
             other.setAttribute('aria-pressed', String(active));
             other.className = active
-              ? 'svc-filter cursor-pointer rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white'
-              : 'svc-filter cursor-pointer rounded-xl border border-white/10 bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-zinc-300';
+              ? 'svc-filter cursor-pointer px-3 py-1.5 text-xs font-medium bg-elevated text-ink'
+              : 'svc-filter cursor-pointer px-3 py-1.5 text-xs font-medium text-muted';
           });
-          renderServices();
+          renderTable();
         });
       });
 
       document.getElementById('reload-services')?.addEventListener('click', loadServices);
+      document.getElementById('logs-close')?.addEventListener('click', closeDrawer);
+      backdrop?.addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && drawer?.getAttribute('data-open') === 'true') closeDrawer();
+      });
+
       document.getElementById('logs-refresh')?.addEventListener('click', () => {
         if (activeLogTarget) fetchLogs(activeLogTarget.target, activeLogTarget.id, activeLogTarget.name);
       });
@@ -255,13 +327,11 @@ export const prerender = false;
           await navigator.clipboard.writeText(logsOutput.textContent);
           showFeedback('Logs copiados para a área de transferência.');
         } catch {
-          showAlert('Permissão negada ao copiar para a área de transferência.');
+          showAlert('Permissão negada ao copiar logs.');
         }
       });
 
-      modal?.addEventListener('cancel', () => {
-        pendingRestart = null;
-      });
+      modal?.addEventListener('cancel', () => { pendingRestart = null; });
       document.getElementById('restart-cancel')?.addEventListener('click', () => {
         pendingRestart = null;
         modal?.close();
@@ -271,9 +341,8 @@ export const prerender = false;
         const targetSvc = pendingRestart;
         pendingRestart = null;
         modal?.close();
-        clearBanners();
         try {
-          const res = await fetch(`/api/admin/services/${targetSvc.target}/${targetSvc.id}/restart`, {
+          const res = await fetch(`/api/admin/services/${encodeURIComponent(targetSvc.target)}/${encodeURIComponent(targetSvc.id)}/restart`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ confirm: true }),
@@ -283,7 +352,7 @@ export const prerender = false;
             showAlert(data?.detail || data?.message || `Falha ao reiniciar ${targetSvc.name}.`);
             return;
           }
-          showFeedback(data?.message || `${targetSvc.name} reiniciado com sucesso.`);
+          showFeedback(data?.message || `${targetSvc.name} reiniciado.`);
           await loadServices();
         } catch {
           showAlert(`Erro de rede ao reiniciar ${targetSvc.name}.`);
