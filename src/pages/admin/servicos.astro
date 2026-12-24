@@ -245,6 +245,17 @@ export const prerender = false;
           const tdActions = document.createElement('td');
           tdActions.className = 'px-4 py-3.5 text-right whitespace-nowrap';
 
+          const uiUrl = typeof svc.web_url === 'string' && /^https?:\/\//i.test(svc.web_url.trim()) ? svc.web_url.trim() : null;
+          if (uiUrl) {
+            const uiLink = document.createElement('a');
+            uiLink.href = uiUrl;
+            uiLink.target = '_blank';
+            uiLink.rel = 'noopener noreferrer';
+            uiLink.className = 'admin-btn-primary mr-2 inline-flex items-center gap-1 rounded-sm px-2.5 py-1 text-[11px] font-medium';
+            uiLink.textContent = 'Abrir UI ↗';
+            tdActions.appendChild(uiLink);
+          }
+
           const logsBtn = document.createElement('button');
           logsBtn.type = 'button';
           logsBtn.className = 'admin-btn-ghost mr-2 cursor-pointer rounded-sm px-2.5 py-1 text-[11px] font-medium';

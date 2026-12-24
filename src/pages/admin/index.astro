@@ -254,26 +254,79 @@ export const prerender = false;
         <span id="drawer-port" class="text-muted">—</span>
         <span id="drawer-lat" class="text-muted">—</span>
       </div>
-      <div class="flex gap-2">
-        <button id="drawer-reload-logs" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-2.5 py-1 text-[11px]">
-          Recarregar logs
-        </button>
-        <button id="drawer-restart-btn" type="button" class="cursor-pointer rounded-sm border border-crimson/50 px-2.5 py-1 text-[11px] font-medium text-crimson hover:bg-crimson/10">
-          Reiniciar
+      <button id="drawer-restart-btn" type="button" class="cursor-pointer rounded-sm border border-crimson/50 px-2.5 py-1 text-[11px] font-medium text-crimson hover:bg-crimson/10">
+        Reiniciar
+      </button>
+    </div>
+
+    <!-- Painel de escolha: Abrir Interface Web vs Ver Logs (divulgação progressiva) -->
+    <div id="drawer-actions-panel" class="space-y-4 border-b admin-hairline bg-panel px-5 py-4">
+      <div class="rounded-lg border admin-hairline bg-obsidian/70 p-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="admin-mono text-[10px] tracking-wider text-muted uppercase">URL de configuração (privada)</span>
+          <button id="drawer-copy-url" type="button" class="admin-btn-ghost hidden cursor-pointer rounded-sm px-2 py-0.5 text-[10px]">
+            Copiar URL
+          </button>
+        </div>
+        <p id="drawer-url-display" class="admin-mono mt-1.5 break-all text-xs text-ink">—</p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <a
+          id="drawer-open-ui"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="admin-btn-primary inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2.5 text-xs font-semibold"
+        >
+          <span>Abrir interface web</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <span
+          id="drawer-no-ui"
+          class="hidden items-center justify-center rounded-sm border border-white/10 bg-obsidian/50 px-4 py-2.5 text-xs text-inactive"
+        >
+          Sem interface web
+        </span>
+
+        <button
+          id="drawer-show-logs"
+          type="button"
+          class="admin-btn-ghost inline-flex cursor-pointer items-center justify-center gap-2 rounded-sm px-4 py-2.5 text-xs font-semibold"
+        >
+          <span>Ver logs</span>
         </button>
       </div>
     </div>
 
     <div id="drawer-feedback" class="hidden border-b admin-hairline bg-elevated px-5 py-2 text-xs text-ink"></div>
 
-    <div class="flex-1 overflow-auto bg-obsidian p-4">
-      <p id="drawer-log-meta" class="admin-mono mb-2 text-[10px] text-muted">carregando logs…</p>
-      <pre
-        id="drawer-log-output"
-        tabindex="0"
-        aria-label="Logs sanitizados do serviço"
-        class="admin-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words text-ink/90"
-      ></pre>
+    <div id="drawer-logs-section" class="hidden flex-1 flex-col overflow-hidden bg-obsidian">
+      <div class="flex items-center justify-between gap-2 border-b admin-hairline bg-elevated/40 px-5 py-2">
+        <p id="drawer-log-meta" class="admin-mono truncate text-[10px] text-muted">pronto</p>
+        <div class="flex items-center gap-2">
+          <select id="drawer-log-lines" aria-label="Quantidade de linhas" class="admin-mono rounded-sm border border-white/15 bg-obsidian px-2 py-0.5 text-[11px] text-ink">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+          </select>
+          <button id="drawer-reload-logs" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-2.5 py-0.5 text-[11px]">
+            Recarregar
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto p-4">
+        <pre
+          id="drawer-log-output"
+          tabindex="0"
+          aria-label="Logs sanitizados do serviço"
+          class="admin-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words text-ink/90"
+        ></pre>
+      </div>
+    </div>
+    <div id="drawer-logs-placeholder" class="flex flex-1 items-center justify-center bg-obsidian/45 p-6 text-center text-xs text-muted">
+      Escolha <span class="mx-1 font-medium text-ink">Abrir interface web</span> para configurar o aplicativo ou <span class="mx-1 font-medium text-ink">Ver logs</span> para inspecionar as últimas linhas.
     </div>
   </aside>
 
@@ -537,12 +590,25 @@ export const prerender = false;
         backdrop?.classList.add('hidden');
       };
 
+      const safeWebUrl = (raw) => {
+        if (typeof raw !== 'string') return null;
+        const trimmed = raw.trim();
+        return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+      };
+
       const loadDrawerLogs = async (svc) => {
-        setText('drawer-log-meta', 'carregando últimas 100 linhas sanitizadas…');
+        document.getElementById('drawer-logs-placeholder')?.classList.add('hidden');
+        const logsSection = document.getElementById('drawer-logs-section');
+        if (logsSection) {
+          logsSection.classList.remove('hidden');
+          logsSection.classList.add('flex');
+        }
+        const count = document.getElementById('drawer-log-lines')?.value || '100';
+        setText('drawer-log-meta', `carregando últimas ${count} linhas sanitizadas…`);
         const out = document.getElementById('drawer-log-output');
         if (out) out.textContent = '';
         try {
-          const res = await fetch(`/api/admin/services/${encodeURIComponent(svc.target)}/${encodeURIComponent(svc.id)}/logs?lines=100`);
+          const res = await fetch(`/api/admin/services/${encodeURIComponent(svc.target)}/${encodeURIComponent(svc.id)}/logs?lines=${encodeURIComponent(count)}`);
           const data = await res.json();
           if (!res.ok) {
             setText('drawer-log-meta', data?.detail || data?.message || `HTTP ${res.status}`);
@@ -569,6 +635,40 @@ export const prerender = false;
         }
         setText('drawer-port', svc.port ? `:${svc.port}` : 'docker');
         setText('drawer-lat', svc.latency_ms != null ? `${svc.latency_ms} ms` : '—');
+
+        const url = safeWebUrl(svc.web_url);
+        const openUiLink = document.getElementById('drawer-open-ui');
+        const noUiSpan = document.getElementById('drawer-no-ui');
+        const copyUrlBtn = document.getElementById('drawer-copy-url');
+        if (url) {
+          setText('drawer-url-display', url);
+          if (openUiLink) {
+            openUiLink.href = url;
+            openUiLink.classList.remove('hidden');
+            openUiLink.classList.add('inline-flex');
+          }
+          noUiSpan?.classList.add('hidden');
+          noUiSpan?.classList.remove('inline-flex');
+          copyUrlBtn?.classList.remove('hidden');
+        } else {
+          setText('drawer-url-display', 'Este módulo não expõe interface web.');
+          openUiLink?.classList.add('hidden');
+          openUiLink?.classList.remove('inline-flex');
+          if (noUiSpan) {
+            noUiSpan.classList.remove('hidden');
+            noUiSpan.classList.add('inline-flex');
+          }
+          copyUrlBtn?.classList.add('hidden');
+        }
+
+        // Recolhe logs até o usuário escolher "Ver logs"
+        const logsSection = document.getElementById('drawer-logs-section');
+        if (logsSection) {
+          logsSection.classList.add('hidden');
+          logsSection.classList.remove('flex');
+        }
+        document.getElementById('drawer-logs-placeholder')?.classList.remove('hidden');
+
         const rBtn = document.getElementById('drawer-restart-btn');
         const canRestart = svc.target === 'windows' || svc.restart_enabled === true;
         if (rBtn) {
@@ -580,7 +680,6 @@ export const prerender = false;
         }
         backdrop?.classList.remove('hidden');
         drawer?.setAttribute('data-open', 'true');
-        loadDrawerLogs(svc);
       };
 
       const renderAppsGrid = () => {
@@ -659,6 +758,14 @@ export const prerender = false;
           sub.className = `cockpit-layer admin-mono mt-0.5 text-[10px] ${isOffline ? 'text-crimson' : 'text-muted'}`;
           sub.textContent = isOffline ? `${item.subtitle} · parado` : item.subtitle;
 
+          if (item.kind === 'service' && safeWebUrl(item.web_url)) {
+            const uiHint = document.createElement('span');
+            uiHint.className = 'absolute top-2.5 left-3 admin-mono text-[10px] text-muted/70';
+            uiHint.title = 'Possui interface web de configuração';
+            uiHint.textContent = '↗';
+            el.appendChild(uiHint);
+          }
+
           el.append(dot, iconBox, name, sub);
           grid.appendChild(el);
         }
@@ -733,8 +840,30 @@ export const prerender = false;
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && drawer?.getAttribute('data-open') === 'true') closeDrawer();
       });
+      document.getElementById('drawer-show-logs')?.addEventListener('click', () => {
+        if (activeDrawerSvc) loadDrawerLogs(activeDrawerSvc);
+      });
       document.getElementById('drawer-reload-logs')?.addEventListener('click', () => {
         if (activeDrawerSvc) loadDrawerLogs(activeDrawerSvc);
+      });
+      document.getElementById('drawer-log-lines')?.addEventListener('change', () => {
+        if (activeDrawerSvc) loadDrawerLogs(activeDrawerSvc);
+      });
+      document.getElementById('drawer-copy-url')?.addEventListener('click', async () => {
+        const url = safeWebUrl(activeDrawerSvc?.web_url);
+        if (!url) return;
+        try {
+          await navigator.clipboard.writeText(url);
+          if (drawerFeedback) {
+            drawerFeedback.textContent = `URL copiada: ${url}`;
+            drawerFeedback.classList.remove('hidden');
+          }
+        } catch {
+          if (drawerFeedback) {
+            drawerFeedback.textContent = 'Permissão negada ao copiar URL.';
+            drawerFeedback.classList.remove('hidden');
+          }
+        }
       });
       document.getElementById('drawer-restart-btn')?.addEventListener('click', () => {
         if (!activeDrawerSvc) return;

@@ -134,9 +134,8 @@ export const prerender = false;
         const list = Array.isArray(items) && items.length ? items : fallback;
 
         for (const sc of list) {
-          const a = document.createElement('a');
-          a.href = '/admin/servicos';
-          a.className = 'flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs transition-colors hover:bg-white/[0.03]';
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs';
           const left = document.createElement('div');
           const name = document.createElement('span');
           name.className = 'font-medium text-ink';
@@ -146,11 +145,26 @@ export const prerender = false;
           role.textContent = sc.role;
           left.append(name, role);
 
-          const right = document.createElement('span');
-          right.className = 'admin-mono text-[11px] text-muted';
-          right.textContent = `${sc.node} · :${sc.port} →`;
-          a.append(left, right);
-          shortcutsList.appendChild(a);
+          const right = document.createElement('div');
+          right.className = 'flex items-center gap-3 admin-mono text-[11px]';
+          const uiUrl = typeof sc.web_url === 'string' && /^https?:\/\//i.test(sc.web_url.trim()) ? sc.web_url.trim() : null;
+          if (uiUrl) {
+            const openA = document.createElement('a');
+            openA.href = uiUrl;
+            openA.target = '_blank';
+            openA.rel = 'noopener noreferrer';
+            openA.className = 'admin-btn-primary rounded-sm px-2.5 py-1 font-sans text-[11px] font-medium';
+            openA.textContent = 'Abrir UI ↗';
+            right.appendChild(openA);
+          }
+          const metaLink = document.createElement('a');
+          metaLink.href = '/admin/servicos';
+          metaLink.className = 'text-muted hover:text-gold';
+          metaLink.textContent = `${sc.node} · :${sc.port} →`;
+          right.appendChild(metaLink);
+
+          row.append(left, right);
+          shortcutsList.appendChild(row);
         }
       };
 

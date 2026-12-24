@@ -254,6 +254,18 @@ def get_service_log_dir(spec: ServiceSpec) -> Path | None:
     return Path(expanded)
 
 
+def get_service_web_url(spec: ServiceSpec) -> str | None:
+    env_key = f"WEB_URL_{spec.id.upper().replace('-', '_')}"
+    raw = os.getenv(env_key, "").strip()
+    if raw:
+        if raw.lower() == "none":
+            return None
+        if raw.startswith(("http://", "https://")):
+            return raw.rstrip("/")
+        return None
+    return f"http://{AGENT_HOST}:{spec.port}"
+
+
 def probe_tcp(host: str, port: int, timeout: float = 1.2) -> tuple[bool, float | None]:
     start = time.perf_counter()
     try:
@@ -877,6 +889,7 @@ async def services_status() -> dict[str, Any]:
                 "latency_ms": latency_ms,
                 "service_state": svc_state,
                 "process_running": proc_running,
+                "web_url": get_service_web_url(spec),
                 "status": "online" if online else ("degraded" if proc_running else "offline"),
             }
         )
@@ -1136,10 +1149,10 @@ async def libraries_overview() -> dict[str, Any]:
         "streams": streams,
         "isolation": isolation,
         "shortcuts": [
-            {"id": "jellyfin", "name": "Jellyfin", "role": "Servidor de mídia e transcoding", "node": "windows", "port": 8096},
-            {"id": "seerr", "name": "Seerr", "role": "Pedidos de filmes e séries", "node": "vps", "port": 5055},
-            {"id": "jellystat", "name": "Jellystat", "role": "Métricas e histórico de reprodução", "node": "vps", "port": 3005},
-            {"id": "bazarr", "name": "Bazarr", "role": "Legendas automáticas (PT-BR)", "node": "windows", "port": 6767},
-            {"id": "ersatztv", "name": "ErsatzTV", "role": "Canais lineares / IPTV local", "node": "windows", "port": 8409},
+            {"id": "jellyfin", "name": "Jellyfin", "role": "Servidor de mídia e transcoding", "node": "windows", "port": 8096, "web_url": get_service_web_url(SERVICES["jellyfin"])},
+            {"id": "seerr", "name": "Seerr", "role": "Pedidos de filmes e séries", "node": "vps", "port": 5055, "web_url": None},
+            {"id": "jellystat", "name": "Jellystat", "role": "Métricas e histórico de reprodução", "node": "vps", "port": 3005, "web_url": None},
+            {"id": "bazarr", "name": "Bazarr", "role": "Legendas automáticas (PT-BR)", "node": "windows", "port": 6767, "web_url": get_service_web_url(SERVICES["bazarr"])},
+            {"id": "ersatztv", "name": "ErsatzTV", "role": "Canais lineares / IPTV local", "node": "windows", "port": 8409, "web_url": get_service_web_url(SERVICES["ersatztv"])},
         ],
     }

@@ -203,6 +203,16 @@ def _extract_public_bindings(ports: dict[str, Any] | None) -> list[str]:
     return exposed
 
 
+def get_vps_service_web_url(name: str) -> str | None:
+    env_key = f"VPS_WEB_URL_{name.upper().replace('-', '_')}"
+    raw = os.getenv(env_key, "").strip()
+    if not raw or raw.lower() == "none":
+        return None
+    if raw.startswith(("http://", "https://")):
+        return raw.rstrip("/")
+    return None
+
+
 def inspect_vps_containers() -> tuple[list[dict[str, Any]], str | None]:
     items: list[dict[str, Any]] = []
     try:
@@ -222,6 +232,7 @@ def inspect_vps_containers() -> tuple[list[dict[str, Any]], str | None]:
                     "health": None,
                     "image": None,
                     "exposed_public_ports": [],
+                    "web_url": get_vps_service_web_url(name),
                 }
                 for name in VPS_DOCKER_CONTAINERS
             ],
@@ -262,6 +273,7 @@ def inspect_vps_containers() -> tuple[list[dict[str, Any]], str | None]:
                         "health": health,
                         "image": image_name,
                         "exposed_public_ports": exposed_public,
+                        "web_url": get_vps_service_web_url(name),
                         "restart_enabled": ALLOW_VPS_DOCKER_RESTART,
                     }
                 )
@@ -280,6 +292,7 @@ def inspect_vps_containers() -> tuple[list[dict[str, Any]], str | None]:
                         "health": None,
                         "image": None,
                         "exposed_public_ports": [],
+                        "web_url": get_vps_service_web_url(name),
                         "restart_enabled": False,
                     }
                 )
@@ -589,4 +602,10 @@ async def api_libraries() -> dict[str, Any]:
     data, _, err = await call_windows_agent("/libraries/overview", timeout=15.0)
     if err or data is None:
         raise HTTPException(status_code=502, detail=err or "Falha ao consultar bibliotecas no Windows.")
+    if isinstance(data.get("shortcuts"), list):
+        for sc in data["shortcuts"]:
+            if sc.get("node") == "vps" and sc.get("id"):
+                vps_url = get_vps_service_web_url(str(sc["id"]))
+                if vps_url:
+                    sc["web_url"] = vps_url
     return data
