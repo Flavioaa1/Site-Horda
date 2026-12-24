@@ -276,6 +276,18 @@ def probe_tcp(host: str, port: int, timeout: float = 1.2) -> tuple[bool, float |
         return False, None
 
 
+def _hidden_subprocess_kwargs() -> dict[str, Any]:
+    if os.name != "nt":
+        return {}
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    si.wShowWindow = subprocess.SW_HIDE
+    return {
+        "creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+        "startupinfo": si,
+    }
+
+
 def get_windows_service_state(service_name: str) -> str | None:
     if os.name != "nt" or not SERVICE_NAME_SAFE_RE.match(service_name):
         return None
@@ -286,6 +298,7 @@ def get_windows_service_state(service_name: str) -> str | None:
             text=True,
             timeout=4,
             check=False,
+            **_hidden_subprocess_kwargs(),
         )
         if result.returncode != 0:
             return None
@@ -324,6 +337,7 @@ def get_gpu_nvenc_metrics() -> dict[str, Any]:
             text=True,
             timeout=4,
             check=False,
+            **_hidden_subprocess_kwargs(),
         )
         if proc.returncode != 0 or not proc.stdout.strip():
             return {"available": False, "reason": "GPU NVIDIA indisponível"}
@@ -614,11 +628,12 @@ def check_firewall_conflicts() -> dict[str, Any]:
     )
     try:
         proc = subprocess.run(
-            ["powershell", "-NoProfile", "-Command", ps_script],
+            ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps_script],
             capture_output=True,
             text=True,
             timeout=15,
             check=False,
+            **_hidden_subprocess_kwargs(),
         )
         raw = proc.stdout.strip()
         if not raw:
@@ -936,11 +951,12 @@ async def restart_service(name: str, body: ConfirmBody) -> dict[str, Any]:
     try:
         proc = await asyncio.to_thread(
             subprocess.run,
-            ["powershell", "-NoProfile", "-Command", f"Restart-Service -Name '{win_service_name}' -Force -ErrorAction Stop"],
+            ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", f"Restart-Service -Name '{win_service_name}' -Force -ErrorAction Stop"],
             capture_output=True,
             text=True,
             timeout=30,
             check=False,
+            **_hidden_subprocess_kwargs(),
         )
     except (OSError, subprocess.SubprocessError) as exc:
         raise HTTPException(
