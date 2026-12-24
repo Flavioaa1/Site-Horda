@@ -1,6 +1,7 @@
 ---
 import '../styles/admin.css';
 import AdminAuthGate from '../components/admin/AdminAuthGate.astro';
+import AdminCyberBackdrop3D from '../components/admin/AdminCyberBackdrop3D.astro';
 import type { AdminAuthState } from '../lib/admin-auth';
 
 interface Props {
@@ -21,7 +22,7 @@ const auth: AdminAuthState = Astro.locals.adminAuth ?? {
 };
 
 const navItems = [
-  { id: 'overview', code: '01', label: 'Visão Geral', href: '/admin' },
+  { id: 'overview', code: '01', label: 'Cockpit', href: '/admin' },
   { id: 'services', code: '02', label: 'Serviços & Logs', href: '/admin/servicos' },
   { id: 'audit', code: '03', label: 'Auditoria', href: '/admin/auditoria' },
   { id: 'settings', code: '04', label: 'Config. & Backups', href: '/admin/configuracoes' },
@@ -36,7 +37,7 @@ const navItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title} — Horda Ops</title>
     <meta name="robots" content="noindex, nofollow, noarchive" />
-    <meta name="theme-color" content="#0B0A0C" />
+    <meta name="theme-color" content="#07060A" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -45,114 +46,26 @@ const navItems = [
       rel="stylesheet"
     />
   </head>
-  <body class="bg-obsidian text-ink antialiased">
-    {
-      !auth.authenticated ? (
-        <AdminAuthGate auth={auth} />
-      ) : (
-        <div class="min-h-screen lg:flex">
-          <aside class="hidden w-60 shrink-0 flex-col border-r admin-hairline bg-panel lg:flex">
-            <div class="border-b admin-hairline px-5 py-5">
-              <a href="/admin" class="block">
-                <span class="font-display text-lg font-extrabold tracking-tight text-ink">HORDA OPS</span>
-                <span class="admin-mono mt-1 block text-[10px] tracking-widest text-muted uppercase">
-                  Windows + VPS · Tailscale
-                </span>
-              </a>
-            </div>
+  <body class="relative bg-obsidian text-ink antialiased">
+    <AdminCyberBackdrop3D />
 
-            <nav class="flex-1 py-4" aria-label="Seções do painel">
-              {
-                navItems.map((item) => {
-                  const isActive = item.id === activeNav;
-                  return (
-                    <a
-                      href={item.href}
-                      aria-current={isActive ? 'page' : undefined}
-                      class={`flex items-center gap-3 border-l-2 px-5 py-2.5 text-sm transition-colors ${
-                        isActive
-                          ? 'border-gold bg-elevated font-medium text-ink'
-                          : 'border-transparent text-muted hover:bg-white/[0.03] hover:text-ink'
-                      }`}
-                    >
-                      <span class={`admin-mono text-[11px] ${isActive ? 'text-gold' : 'text-inactive'}`}>
-                        {item.code}
-                      </span>
-                      <span>{item.label}</span>
-                    </a>
-                  );
-                })
-              }
-            </nav>
-
-            <div class="border-t admin-hairline px-5 py-4 text-xs">
-              <p class="truncate font-medium text-ink">{auth.email}</p>
-              <p class="admin-mono mt-0.5 text-[10px] text-muted uppercase">
-                {auth.mode === 'local-dev'
-                  ? 'prévia local dev'
-                  : auth.mode === 'owner-session'
-                    ? 'sessão proprietário'
-                    : 'cloudflare access'}
-              </p>
-
-              <div class="mt-4 flex flex-col gap-2">
-                {
-                  auth.mode === 'owner-session' && (
-                    <button
-                      type="button"
-                      id="owner-logout-btn"
-                      class="w-full cursor-pointer rounded-sm border border-crimson/40 px-3 py-1.5 text-left text-xs font-medium text-crimson transition-colors hover:bg-crimson/10"
-                    >
-                      Encerrar sessão
-                    </button>
-                  )
-                }
-                <a href="/" class="text-xs text-muted transition-colors hover:text-ink">
-                  ← Vitrine pública
+    <div class="relative z-10 min-h-screen">
+      {
+        !auth.authenticated ? (
+          <AdminAuthGate auth={auth} />
+        ) : (
+          <div class="min-h-screen lg:flex">
+            <aside class="hidden w-56 shrink-0 flex-col border-r admin-hairline bg-obsidian/70 backdrop-blur-xl lg:flex">
+              <div class="border-b admin-hairline px-5 py-5">
+                <a href="/admin" class="block">
+                  <span class="font-display text-lg font-extrabold tracking-tight text-ink">HORDA OPS</span>
+                  <span class="admin-mono mt-1 block text-[10px] tracking-widest text-muted uppercase">
+                    PC + VPS · Tailscale
+                  </span>
                 </a>
               </div>
-            </div>
-          </aside>
 
-          <div class="flex min-w-0 flex-1 flex-col">
-            <header class="sticky top-0 z-30 flex h-14 items-center justify-between border-b admin-hairline bg-obsidian/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
-              <div class="flex items-center gap-3">
-                <button
-                  type="button"
-                  id="admin-mobile-toggle"
-                  class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/15 text-ink lg:hidden"
-                  aria-expanded="false"
-                  aria-controls="admin-mobile-nav"
-                  aria-label="Abrir navegação"
-                >
-                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
-                  </svg>
-                </button>
-                <span class="font-display text-sm font-bold text-ink lg:hidden">HORDA OPS</span>
-                <span class="admin-mono hidden text-xs text-muted lg:inline">
-                  /admin · {title}
-                </span>
-              </div>
-
-              <div class="flex items-center gap-3">
-                <span
-                  class={`admin-mono inline-flex items-center gap-1.5 text-[11px] ${
-                    auth.orchestratorConfigured ? 'text-ok' : 'text-gold'
-                  }`}
-                >
-                  <span class={`h-1.5 w-1.5 rounded-full ${auth.orchestratorConfigured ? 'bg-ok' : 'bg-gold'}`}></span>
-                  <span>{auth.orchestratorConfigured ? 'ponte ativa' : 'ponte pendente'}</span>
-                </span>
-              </div>
-            </header>
-
-            <nav
-              id="admin-mobile-nav"
-              class="hidden border-b admin-hairline bg-panel px-4 py-2 lg:hidden"
-              aria-label="Navegação mobile"
-            >
-              <div class="flex flex-wrap gap-1.5">
+              <nav class="flex-1 py-4" aria-label="Seções do painel">
                 {
                   navItems.map((item) => {
                     const isActive = item.id === activeNav;
@@ -160,39 +73,131 @@ const navItems = [
                       <a
                         href={item.href}
                         aria-current={isActive ? 'page' : undefined}
-                        class={`rounded-sm px-2.5 py-1.5 text-xs font-medium ${
+                        class={`flex items-center gap-3 border-l-2 px-5 py-2.5 text-sm transition-colors ${
                           isActive
-                            ? 'bg-crimson text-ink'
-                            : 'border border-white/10 text-muted'
+                            ? 'border-gold bg-elevated/80 font-medium text-ink'
+                            : 'border-transparent text-muted hover:bg-white/[0.04] hover:text-ink'
                         }`}
                       >
-                        {item.label}
+                        <span class={`admin-mono text-[11px] ${isActive ? 'text-gold' : 'text-inactive'}`}>
+                          {item.code}
+                        </span>
+                        <span>{item.label}</span>
                       </a>
                     );
                   })
                 }
-              </div>
-            </nav>
+              </nav>
 
-            <main class="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-              <div class="mx-auto max-w-6xl space-y-8">
-                {
-                  !auth.orchestratorConfigured && (
-                    <div class="border-l-2 border-gold bg-panel px-4 py-3 text-xs leading-relaxed text-muted">
-                      <p class="font-medium text-ink">Orquestrador ainda não vinculado</p>
-                      <p class="mt-0.5">
-                        Configure <span class="admin-mono text-ink">ADMIN_API_BASE_URL</span> e <span class="admin-mono text-ink">ADMIN_API_TOKEN</span> em <span class="admin-mono text-ink">.dev.vars</span> (local) ou via <span class="admin-mono text-ink">wrangler secret put</span> (produção).
-                      </p>
-                    </div>
-                  )
-                }
-                <slot />
+              <div class="border-t admin-hairline px-5 py-4 text-xs">
+                <p class="truncate font-medium text-ink">{auth.email}</p>
+                <p class="admin-mono mt-0.5 text-[10px] text-muted uppercase">
+                  {auth.mode === 'local-dev'
+                    ? 'prévia local dev'
+                    : auth.mode === 'owner-session'
+                      ? 'sessão proprietário'
+                      : 'cloudflare access'}
+                </p>
+
+                <div class="mt-4 flex flex-col gap-2">
+                  {
+                    auth.mode === 'owner-session' && (
+                      <button
+                        type="button"
+                        id="owner-logout-btn"
+                        class="w-full cursor-pointer rounded-sm border border-crimson/40 px-3 py-1.5 text-left text-xs font-medium text-crimson transition-colors hover:bg-crimson/10"
+                      >
+                        Encerrar sessão
+                      </button>
+                    )
+                  }
+                  <a href="/" class="text-xs text-muted transition-colors hover:text-ink">
+                    ← Vitrine pública
+                  </a>
+                </div>
               </div>
-            </main>
+            </aside>
+
+            <div class="flex min-w-0 flex-1 flex-col">
+              <header class="sticky top-0 z-30 flex h-14 items-center justify-between border-b admin-hairline bg-obsidian/75 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+                <div class="flex items-center gap-3">
+                  <button
+                    type="button"
+                    id="admin-mobile-toggle"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/15 text-ink lg:hidden"
+                    aria-expanded="false"
+                    aria-controls="admin-mobile-nav"
+                    aria-label="Abrir navegação"
+                  >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+                    </svg>
+                  </button>
+                  <span class="font-display text-sm font-bold text-ink lg:hidden">HORDA OPS</span>
+                  <span class="admin-mono hidden text-xs text-muted lg:inline">
+                    /admin · {title}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <span
+                    class={`admin-mono inline-flex items-center gap-1.5 text-[11px] ${
+                      auth.orchestratorConfigured ? 'text-ok' : 'text-gold'
+                    }`}
+                  >
+                    <span class={`h-1.5 w-1.5 rounded-full ${auth.orchestratorConfigured ? 'bg-ok' : 'bg-gold'}`}></span>
+                    <span>{auth.orchestratorConfigured ? 'ponte ativa' : 'ponte pendente'}</span>
+                  </span>
+                </div>
+              </header>
+
+              <nav
+                id="admin-mobile-nav"
+                class="hidden border-b admin-hairline bg-panel/95 px-4 py-2 backdrop-blur-xl lg:hidden"
+                aria-label="Navegação mobile"
+              >
+                <div class="flex flex-wrap gap-1.5">
+                  {
+                    navItems.map((item) => {
+                      const isActive = item.id === activeNav;
+                      return (
+                        <a
+                          href={item.href}
+                          aria-current={isActive ? 'page' : undefined}
+                          class={`rounded-sm px-2.5 py-1.5 text-xs font-medium ${
+                            isActive
+                              ? 'bg-crimson text-ink'
+                              : 'border border-white/10 text-muted'
+                          }`}
+                        >
+                          {item.label}
+                        </a>
+                      );
+                    })
+                  }
+                </div>
+              </nav>
+
+              <main class="flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+                <div class="mx-auto max-w-[1380px] space-y-6">
+                  {
+                    !auth.orchestratorConfigured && (
+                      <div class="border-l-2 border-gold bg-panel/90 px-4 py-3 text-xs leading-relaxed text-muted backdrop-blur-md">
+                        <p class="font-medium text-ink">Orquestrador ainda não vinculado</p>
+                        <p class="mt-0.5">
+                          Configure <span class="admin-mono text-ink">ADMIN_API_BASE_URL</span> e <span class="admin-mono text-ink">ADMIN_API_TOKEN</span> em <span class="admin-mono text-ink">.dev.vars</span> (local) ou via <span class="admin-mono text-ink">wrangler secret put</span> (produção).
+                        </p>
+                      </div>
+                    )
+                  }
+                  <slot />
+                </div>
+              </main>
+            </div>
           </div>
-        </div>
-      )
-    }
+        )
+      }
+    </div>
 
     <script is:inline>
       (() => {
@@ -215,6 +220,44 @@ const navItems = [
             }
           });
         }
+
+        // Tilt 3D sutil com propósito tátil (apenas ponteiro fino, respeita reduced-motion)
+        const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!canHover || reduced) return;
+
+        const bindTilt = () => {
+          document.querySelectorAll('[data-cockpit-tilt]').forEach((el) => {
+            if (el.dataset.cockpitBound === '1') return;
+            el.dataset.cockpitBound = '1';
+            const parsed = Number(el.dataset.cockpitMax || '5');
+            const max = Number.isFinite(parsed) ? parsed : 5;
+
+            el.addEventListener('pointermove', (e) => {
+              const r = el.getBoundingClientRect();
+              if (r.width <= 0 || r.height <= 0) return;
+              const x = (e.clientX - r.left) / r.width;
+              const y = (e.clientY - r.top) / r.height;
+              const rx = (0.5 - y) * (max * 2);
+              const ry = (x - 0.5) * (max * 2);
+              el.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+              el.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+              el.style.transform = `perspective(950px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(4px)`;
+            });
+
+            el.addEventListener('pointerleave', () => {
+              el.style.transform = '';
+            });
+          });
+        };
+
+        bindTilt();
+        let debounce = 0;
+        const obs = new MutationObserver(() => {
+          window.clearTimeout(debounce);
+          debounce = window.setTimeout(bindTilt, 150);
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
       })();
     </script>
   </body>

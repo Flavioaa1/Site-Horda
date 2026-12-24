@@ -5,9 +5,9 @@
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-obsidian: #0b0a0c;
-  --color-panel: #121115;
-  --color-elevated: #18161c;
+  --color-obsidian: #07060a;
+  --color-panel: #111016;
+  --color-elevated: #181620;
   --color-ink: #f3efe6;
   --color-muted: #a39e96;
   --color-crimson: #d92638;
@@ -18,7 +18,7 @@
 
 @layer base {
   html {
-    background-color: #0b0a0c;
+    background-color: #07060a;
     color: #f3efe6;
     font-family: var(--font-sans);
     color-scheme: dark;
@@ -26,7 +26,7 @@
 
   body {
     min-height: 100vh;
-    background-color: #0b0a0c;
+    background-color: #07060a;
     color: #f3efe6;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
@@ -57,17 +57,88 @@
 }
 
 .admin-panel {
-  background-color: #121115;
-  border: 1px solid rgba(244, 240, 232, 0.08);
+  background-color: rgba(17, 16, 22, 0.78);
+  border: 1px solid rgba(243, 239, 230, 0.09);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 18px 40px -28px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(243, 239, 230, 0.05);
 }
 
 .admin-panel-elevated {
-  background-color: #18161c;
-  border: 1px solid rgba(244, 240, 232, 0.11);
+  background-color: rgba(24, 22, 32, 0.86);
+  border: 1px solid rgba(243, 239, 230, 0.12);
+  backdrop-filter: blur(16px);
 }
 
 .admin-hairline {
-  border-color: rgba(244, 240, 232, 0.08);
+  border-color: rgba(243, 239, 230, 0.085);
+}
+
+.cockpit-scene {
+  perspective: 1050px;
+}
+
+.cockpit-tile-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  background:
+    radial-gradient(
+      240px circle at var(--mx, 50%) var(--my, 15%),
+      rgba(243, 239, 230, 0.09),
+      transparent 62%
+    ),
+    linear-gradient(160deg, rgba(24, 22, 32, 0.82) 0%, rgba(14, 13, 19, 0.9) 100%);
+  border: 1px solid rgba(243, 239, 230, 0.09);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 16px 32px -24px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(243, 239, 230, 0.07);
+  transition:
+    transform 160ms ease-out,
+    border-color 180ms ease,
+    box-shadow 200ms ease,
+    opacity 180ms ease;
+  will-change: transform;
+}
+
+.cockpit-tile-3d:hover {
+  border-color: rgba(217, 160, 54, 0.42);
+  box-shadow:
+    0 22px 42px -22px rgba(0, 0, 0, 0.98),
+    0 0 0 1px rgba(217, 160, 54, 0.12),
+    inset 0 1px 0 rgba(243, 239, 230, 0.14);
+}
+
+.cockpit-tile-critical {
+  border-color: rgba(217, 38, 56, 0.42);
+  background:
+    radial-gradient(
+      240px circle at var(--mx, 50%) var(--my, 15%),
+      rgba(217, 38, 56, 0.14),
+      transparent 62%
+    ),
+    linear-gradient(160deg, rgba(28, 15, 20, 0.86) 0%, rgba(14, 11, 16, 0.92) 100%);
+}
+
+.cockpit-tile-inactive {
+  opacity: 0.68;
+}
+
+.cockpit-tile-inactive:hover {
+  opacity: 1;
+}
+
+.cockpit-layer {
+  transform: translateZ(16px);
+}
+
+.cockpit-ring-track {
+  stroke: rgba(243, 239, 230, 0.1);
+}
+
+.cockpit-ring-progress {
+  transition: stroke-dashoffset 320ms cubic-bezier(0.22, 1, 0.36, 1), stroke 220ms ease;
 }
 
 .admin-btn-primary {
@@ -91,24 +162,23 @@
 }
 
 .admin-btn-ghost {
-  background-color: transparent;
-  border: 1px solid rgba(244, 240, 232, 0.14);
+  background-color: rgba(243, 239, 230, 0.02);
+  border: 1px solid rgba(243, 239, 230, 0.14);
   color: #f3efe6;
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .admin-btn-ghost:hover {
   border-color: rgba(217, 160, 54, 0.55);
-  background-color: rgba(217, 160, 54, 0.08);
-  color: #f3efe6;
+  background-color: rgba(217, 160, 54, 0.09);
 }
 
 .admin-skeleton {
   background: linear-gradient(
     90deg,
-    rgba(244, 240, 232, 0.04) 25%,
-    rgba(244, 240, 232, 0.09) 50%,
-    rgba(244, 240, 232, 0.04) 75%
+    rgba(243, 239, 230, 0.04) 25%,
+    rgba(243, 239, 230, 0.09) 50%,
+    rgba(243, 239, 230, 0.04) 75%
   );
   background-size: 200% 100%;
   animation: adminShimmer 1.4s ease-in-out infinite;
@@ -152,7 +222,11 @@ details.admin-disclosure[open] .admin-chevron {
   .admin-skeleton {
     animation: none;
   }
-  .admin-drawer {
+  .admin-drawer,
+  .cockpit-ring-progress {
     transition: none;
+  }
+  .cockpit-tile-3d {
+    transform: none !important;
   }
 }

@@ -136,6 +136,31 @@ async def call_windows_agent(
         return None, None, "Agente Windows inacessível pela rede privada Tailscale."
 
 
+_net_prev: tuple[float, int, int] | None = None
+
+
+def get_vps_network_rate() -> dict[str, Any]:
+    global _net_prev
+    now = time.monotonic()
+    io = psutil.net_io_counters()
+    if _net_prev is None:
+        _net_prev = (now, io.bytes_sent, io.bytes_recv)
+        time.sleep(0.15)
+        now2 = time.monotonic()
+        io2 = psutil.net_io_counters()
+        dt = max(now2 - now, 0.05)
+        tx_kbps = max(0.0, round(((io2.bytes_sent - io.bytes_sent) / 1024.0) / dt, 1))
+        rx_kbps = max(0.0, round(((io2.bytes_recv - io.bytes_recv) / 1024.0) / dt, 1))
+        _net_prev = (now2, io2.bytes_sent, io2.bytes_recv)
+        return {"interface": "eth0/tailscale0", "rx_kbps": rx_kbps, "tx_kbps": tx_kbps}
+    prev_ts, prev_sent, prev_recv = _net_prev
+    dt = max(now - prev_ts, 0.05)
+    tx_kbps = max(0.0, round(((io.bytes_sent - prev_sent) / 1024.0) / dt, 1))
+    rx_kbps = max(0.0, round(((io.bytes_recv - prev_recv) / 1024.0) / dt, 1))
+    _net_prev = (now, io.bytes_sent, io.bytes_recv)
+    return {"interface": "eth0/tailscale0", "rx_kbps": rx_kbps, "tx_kbps": tx_kbps}
+
+
 def get_vps_host_metrics() -> dict[str, Any]:
     cpu_pct = psutil.cpu_percent(interval=0.2)
     mem = psutil.virtual_memory()
@@ -159,6 +184,7 @@ def get_vps_host_metrics() -> dict[str, Any]:
             "free_gb": round(disk.free / (1024**3), 2),
             "percent_used": round((disk.used / disk.total) * 100, 1) if disk.total > 0 else 0.0,
         },
+        "network": get_vps_network_rate(),
     }
 
 

@@ -1,0 +1,224 @@
+---
+// Fundo 3D Cyberpunk contido (inspirado em feixes arquitetônicos escuros).
+// Zero dependências externas, 100% compatível com CSP e prefers-reduced-motion.
+---
+
+<canvas
+  data-admin-cyber-bg
+  class="pointer-events-none fixed inset-0 z-0 h-full w-full"
+  aria-hidden="true"
+></canvas>
+
+<script is:inline>
+  (() => {
+    const canvas = document.querySelector('canvas[data-admin-cyber-bg]');
+    if (!canvas || canvas.dataset.bgReady === '1') return;
+    canvas.dataset.bgReady = '1';
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let px = 0;
+    let py = 0;
+    let tx = 0;
+    let ty = 0;
+
+    const frac = (n) => {
+      const v = Math.sin(n) * 43758.5453;
+      return v - Math.floor(v);
+    };
+
+    // Feixes diagonais volumétricos em camadas de profundidade
+    const beams = [
+      { xBase: 0.14, width: 0.11, angle: -0.68, depth: 0.45, speed: 0.12, color: '243,239,230', alpha: 0.055 },
+      { xBase: 0.36, width: 0.07, angle: -0.62, depth: 0.85, speed: 0.18, color: '217,38,56', alpha: 0.11 },
+      { xBase: 0.58, width: 0.14, angle: -0.71, depth: 0.55, speed: 0.09, color: '243,239,230', alpha: 0.048 },
+      { xBase: 0.77, width: 0.06, angle: -0.65, depth: 0.95, speed: 0.15, color: '217,160,54', alpha: 0.075 },
+      { xBase: 0.91, width: 0.09, angle: -0.74, depth: 0.35, speed: 0.1, color: '217,38,56', alpha: 0.085 },
+    ];
+
+    // Partículas discretas em 3D
+    const specks = Array.from({ length: 42 }, (_, i) => ({
+      x: frac(i * 17.31) * 2 - 1,
+      y: frac(i * 41.73) * 2 - 1,
+      z: frac(i * 9.47) * 1.9 + 0.4,
+      color: i % 5 === 0 ? '#d9a036' : i % 3 === 0 ? '#d92638' : '#f3efe6',
+      r: i % 4 === 0 ? 1.5 : 0.95,
+    }));
+
+    const resize = () => {
+      width = Math.max(1, window.innerWidth);
+      height = Math.max(1, window.innerHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const onMove = (e) => {
+      tx = (e.clientX / Math.max(1, width) - 0.5) * 2;
+      ty = (e.clientY / Math.max(1, height) - 0.5) * 2;
+    };
+
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('pointermove', onMove, { passive: true });
+
+    const drawFrame = (ms) => {
+      const t = ms * 0.001;
+      px += (tx - px) * 0.035;
+      py += (ty - py) * 0.035;
+
+      // Fundo base obsidiana com vinheta sutil
+      ctx.fillStyle = '#07060a';
+      ctx.fillRect(0, 0, width, height);
+
+      const glowA = ctx.createRadialGradient(
+        width * (0.25 + px * 0.04),
+        height * (0.18 + py * 0.04),
+        20,
+        width * 0.25,
+        height * 0.18,
+        Math.max(width, height) * 0.72,
+      );
+      glowA.addColorStop(0, 'rgba(217, 38, 56, 0.11)');
+      glowA.addColorStop(0.55, 'rgba(18, 16, 24, 0.2)');
+      glowA.addColorStop(1, 'rgba(7, 6, 10, 0)');
+      ctx.fillStyle = glowA;
+      ctx.fillRect(0, 0, width, height);
+
+      const glowB = ctx.createRadialGradient(
+        width * (0.82 - px * 0.04),
+        height * (0.78 - py * 0.03),
+        20,
+        width * 0.82,
+        height * 0.78,
+        Math.max(width, height) * 0.6,
+      );
+      glowB.addColorStop(0, 'rgba(217, 160, 54, 0.07)');
+      glowB.addColorStop(1, 'rgba(7, 6, 10, 0)');
+      ctx.fillStyle = glowB;
+      ctx.fillRect(0, 0, width, height);
+
+      // Feixes diagonais volumétricos em movimento lento (estilo lâminas 3D escuras)
+      ctx.save();
+      for (let i = 0; i < beams.length; i++) {
+        const b = beams[i];
+        const drift = Math.sin(t * b.speed + i * 1.4) * width * 0.055;
+        const cx = width * b.xBase + drift + px * (26 * b.depth);
+        const cy = height * 0.5 + py * (18 * b.depth);
+        const bw = Math.max(48, width * b.width);
+        const bh = Math.hypot(width, height) * 1.4;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(b.angle + Math.sin(t * 0.08 + i) * 0.02);
+
+        const grad = ctx.createLinearGradient(-bw * 0.5, 0, bw * 0.5, 0);
+        grad.addColorStop(0, `rgba(${b.color}, 0)`);
+        grad.addColorStop(0.42, `rgba(${b.color}, ${b.alpha})`);
+        grad.addColorStop(0.5, `rgba(${b.color}, ${b.alpha * 1.45})`);
+        grad.addColorStop(0.58, `rgba(${b.color}, ${b.alpha})`);
+        grad.addColorStop(1, `rgba(${b.color}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
+
+        // Linha central de aresta especular fina
+        ctx.strokeStyle = `rgba(${b.color}, ${b.alpha * 1.3})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -bh * 0.5);
+        ctx.lineTo(0, bh * 0.5);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Grade espacial 3D em perspectiva discreta no rodapé
+      const fov = 420;
+      const horizonY = height * 0.68 + py * 12;
+      const cols = 14;
+      const rows = 8;
+      const gridW = Math.max(width * 1.5, 1200);
+      const flow = (t * 0.24) % 1;
+
+      ctx.lineWidth = 1;
+      for (let r = 0; r < rows; r++) {
+        const d = r + (1 - flow);
+        const z = d * 120 + 80;
+        const alpha = Math.max(0.015, Math.min(0.095, (1 - d / (rows + 1.5)) * 0.11));
+        ctx.strokeStyle = r % 2 === 0 ? `rgba(243, 239, 230, ${alpha})` : `rgba(217, 38, 56, ${alpha * 1.25})`;
+        ctx.beginPath();
+        for (let c = -cols / 2; c <= cols / 2; c++) {
+          const wx = (c / (cols / 2)) * gridW * 0.65;
+          const wy = 230 + Math.sin(c * 0.45 + t * 0.7) * 9;
+          const s = fov / (fov + z);
+          const sx = width * 0.5 + px * 20 + wx * s;
+          const sy = horizonY + wy * s;
+          if (c === -cols / 2) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+
+      for (let c = -cols / 2; c <= cols / 2; c++) {
+        const wx = (c / (cols / 2)) * gridW * 0.65;
+        ctx.strokeStyle = 'rgba(243, 239, 230, 0.04)';
+        ctx.beginPath();
+        for (let r = 0; r <= rows; r++) {
+          const z = r * 120 + 80;
+          const wy = 230 + Math.sin(c * 0.45 + t * 0.7) * 9;
+          const s = fov / (fov + z);
+          const sx = width * 0.5 + px * 20 + wx * s;
+          const sy = horizonY + wy * s;
+          if (r === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+
+      // Partículas de profundidade discretas
+      for (let i = 0; i < specks.length; i++) {
+        const sp = specks[i];
+        const z = ((sp.z + t * 0.05) % 2.1) + 0.35;
+        const sx = width * 0.5 + (sp.x * width * 0.55 + Math.sin(t * 0.45 + i) * 16 + px * 26) / z;
+        const sy = height * 0.5 + (sp.y * height * 0.52 + Math.cos(t * 0.38 + i * 1.1) * 12 + py * 18) / z;
+        if (sx < -6 || sx > width + 6 || sy < -6 || sy > height + 6) continue;
+        ctx.globalAlpha = Math.max(0.08, Math.min(0.42, (1 / z) * 0.28));
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    if (reducedMotion) {
+      drawFrame(1800);
+      window.addEventListener('resize', () => {
+        resize();
+        drawFrame(1800);
+      }, { passive: true });
+      return;
+    }
+
+    let rafId = 0;
+    const loop = (now) => {
+      drawFrame(now);
+      rafId = window.requestAnimationFrame(loop);
+    };
+    rafId = window.requestAnimationFrame(loop);
+
+    document.addEventListener('visibilitychange', () => {
+      window.cancelAnimationFrame(rafId);
+      if (!document.hidden) {
+        rafId = window.requestAnimationFrame(loop);
+      }
+    });
+  })();
+</script>

@@ -4,369 +4,781 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 export const prerender = false;
 ---
 
-<AdminLayout title="Visão Geral" activeNav="overview">
-  <header class="flex flex-col gap-4 border-b admin-hairline pb-5 sm:flex-row sm:items-end sm:justify-between">
-    <div>
-      <h1 class="font-display text-2xl font-bold text-ink sm:text-3xl">
-        PC Windows & VPS Ubuntu
-      </h1>
-      <p class="mt-1 text-sm text-muted">
-        Saúde da pilha *Arr, Jellyfin, ErsatzTV, qBittorrent e containers Docker pela rede privada Tailscale.
-      </p>
-    </div>
+<AdminLayout title="Cockpit" activeNav="overview">
+  <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+    <!-- RAIL ESQUERDO DE TELEMETRIA (inspirado no cockpit compacto, craft anti-slop) -->
+    <aside class="w-full shrink-0 space-y-4 lg:w-[318px] xl:w-[336px]">
+      <!-- 1. Relógio, data e ponte -->
+      <section class="admin-panel rounded-2xl p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p id="cockpit-clock" class="admin-mono text-4xl font-semibold tracking-tight text-ink">--:--</p>
+            <p id="cockpit-date" class="mt-1 text-xs capitalize text-muted">carregando data…</p>
+          </div>
+          <span id="bridge-pill" class="admin-mono inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-obsidian/70 px-2.5 py-1 text-[10px] text-muted">
+            <span id="bridge-dot" class="h-1.5 w-1.5 rounded-full bg-inactive"></span>
+            <span id="bridge-rtt">—</span>
+          </span>
+        </div>
+      </section>
 
-    <div class="flex items-center gap-4">
-      <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-muted">
-        <input id="auto-refresh" type="checkbox" checked class="accent-crimson" />
-        <span>Auto 30s</span>
-      </label>
-      <button id="refresh-overview" type="button" class="admin-btn-primary cursor-pointer rounded-sm px-4 py-2 text-xs font-semibold">
-        Atualizar leitura
+      <!-- 2. Sistema (Anéis SVG radiais CPU / RAM com switch PC / VPS) -->
+      <section class="admin-panel rounded-2xl p-5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-bold text-ink">Sistema</h2>
+          <div class="inline-flex rounded-sm border border-white/10 bg-obsidian/70 p-0.5" role="group" aria-label="Alternar nó de telemetria">
+            <button type="button" data-node="windows" aria-pressed="true" class="node-switch cursor-pointer rounded-sm bg-elevated px-2 py-0.5 admin-mono text-[10px] font-medium text-ink">
+              PC
+            </button>
+            <button type="button" data-node="vps" aria-pressed="false" class="node-switch cursor-pointer rounded-sm px-2 py-0.5 admin-mono text-[10px] font-medium text-muted">
+              VPS
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-3 text-center">
+          <div class="flex flex-col items-center">
+            <div class="relative h-24 w-24">
+              <svg class="h-full w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="40" fill="none" stroke-width="7" class="cockpit-ring-track" />
+                <circle
+                  id="ring-cpu"
+                  cx="50"
+                  cy="50"
+                  r="40"
+                  fill="none"
+                  stroke="#2ea067"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                  stroke-dasharray="251.2"
+                  stroke-dashoffset="251.2"
+                  class="cockpit-ring-progress"
+                />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="ring-cpu-val" class="admin-mono text-lg font-semibold text-ink">—</span>
+                <span class="admin-mono text-[9px] tracking-wider text-muted uppercase">CPU</span>
+              </div>
+            </div>
+            <p id="ring-cpu-sub" class="admin-mono mt-1.5 text-[10px] text-muted">—</p>
+          </div>
+
+          <div class="flex flex-col items-center">
+            <div class="relative h-24 w-24">
+              <svg class="h-full w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="40" fill="none" stroke-width="7" class="cockpit-ring-track" />
+                <circle
+                  id="ring-ram"
+                  cx="50"
+                  cy="50"
+                  r="40"
+                  fill="none"
+                  stroke="#d9a036"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                  stroke-dasharray="251.2"
+                  stroke-dashoffset="251.2"
+                  class="cockpit-ring-progress"
+                />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="ring-ram-val" class="admin-mono text-lg font-semibold text-ink">—</span>
+                <span class="admin-mono text-[9px] tracking-wider text-muted uppercase">RAM</span>
+              </div>
+            </div>
+            <p id="ring-ram-sub" class="admin-mono mt-1.5 text-[10px] text-muted">—</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Armazenamento (soma real C:, E:, H: + breakdown) -->
+      <section class="admin-panel rounded-2xl p-5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-bold text-ink">Armazenamento</h2>
+          <a href="/admin/bibliotecas" class="admin-mono text-[10px] text-muted transition-colors hover:text-gold" title="Abrir Bibliotecas">
+            detalhes →
+          </a>
+        </div>
+
+        <div class="mt-3 flex items-center gap-3.5">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-obsidian/80 text-muted">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16" rx="2.5" />
+              <circle cx="12" cy="11" r="4" />
+              <circle cx="12" cy="11" r="1" fill="currentColor" />
+              <path d="M8 18h8" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1 text-xs">
+            <span id="storage-health" class="admin-mono inline-block rounded-sm bg-ok/15 px-2 py-0.5 text-[10px] font-medium text-ok">
+              lendo…
+            </span>
+            <p id="storage-used-line" class="admin-mono mt-1 text-ink">Usado: —</p>
+            <p id="storage-total-line" class="admin-mono text-[11px] text-muted">Total: —</p>
+          </div>
+        </div>
+
+        <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/[0.08]" role="progressbar" aria-label="Uso total de disco">
+          <div id="storage-total-bar" class="h-full rounded-full bg-ok transition-all duration-300" style="width:0%"></div>
+        </div>
+
+        <div id="storage-drives" class="mt-3.5 space-y-2 border-t admin-hairline pt-3 text-[11px]">
+          <div class="admin-skeleton h-4 rounded-sm"></div>
+          <div class="admin-skeleton h-4 rounded-sm"></div>
+          <div class="admin-skeleton h-4 rounded-sm"></div>
+        </div>
+      </section>
+
+      <!-- 4. Rede (Gráfico SVG ao vivo RX / TX KB/s) -->
+      <section class="admin-panel rounded-2xl p-5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-display text-sm font-bold text-ink">Rede</h2>
+          <span id="net-iface" class="admin-mono text-[10px] text-muted">tailscale</span>
+        </div>
+
+        <div class="mt-3 rounded-xl border border-white/[0.06] bg-obsidian/65 p-2.5">
+          <svg id="net-chart" viewBox="0 0 260 88" class="h-[88px] w-full" aria-label="Gráfico de tráfego de rede em tempo real">
+            <line x1="0" y1="22" x2="260" y2="22" stroke="rgba(243,239,230,0.06)" stroke-width="1" />
+            <line x1="0" y1="44" x2="260" y2="44" stroke="rgba(243,239,230,0.06)" stroke-width="1" />
+            <line x1="0" y1="66" x2="260" y2="66" stroke="rgba(243,239,230,0.06)" stroke-width="1" />
+            <polygon id="net-rx-area" points="0,84 260,84" fill="rgba(46,160,103,0.18)" />
+            <polyline id="net-rx-line" points="0,84 260,84" fill="none" stroke="#2ea067" stroke-width="1.8" stroke-linejoin="round" />
+            <polygon id="net-tx-area" points="0,84 260,84" fill="rgba(217,160,54,0.14)" />
+            <polyline id="net-tx-line" points="0,84 260,84" fill="none" stroke="#d9a036" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <div class="mt-2.5 flex items-center justify-between admin-mono text-[11px]">
+          <span class="text-gold">↑ <span id="net-tx-val">0.0</span> KB/s</span>
+          <span class="text-ok">↓ <span id="net-rx-val">0.0</span> KB/s</span>
+          <span id="net-scale" class="text-[10px] text-muted">pico —</span>
+        </div>
+      </section>
+
+      <!-- 5. Atalho rápido -->
+      <a href="/admin/configuracoes" class="admin-panel flex items-center justify-between rounded-2xl px-5 py-3.5 text-xs font-medium text-ink transition-colors hover:border-gold/40">
+        <span>Configurações & Backups</span>
+        <span class="admin-mono text-muted">→</span>
+      </a>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL DIREITA: BUSCA, ALERTAS E LAUNCHER 3D DE APLICATIVOS -->
+    <div class="min-w-0 flex-1 space-y-5">
+      <!-- Barra de busca e controle -->
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div class="relative flex-1">
+          <svg class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            id="app-search"
+            type="search"
+            placeholder="Procurar aplicativos, serviços ou módulos..."
+            aria-label="Procurar aplicativos ou serviços"
+            class="admin-panel w-full rounded-xl py-2.5 pr-4 pl-10 text-sm text-ink placeholder:text-muted/70 focus:border-gold/60 focus:outline-none"
+          />
+        </div>
+
+        <div class="flex items-center gap-3 self-end sm:self-auto">
+          <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-muted">
+            <input id="auto-refresh" type="checkbox" checked class="accent-crimson" />
+            <span>Auto 15s</span>
+          </label>
+          <button id="refresh-overview" type="button" class="admin-btn-primary cursor-pointer rounded-xl px-4 py-2.5 text-xs font-semibold">
+            Atualizar
+          </button>
+        </div>
+      </div>
+
+      <!-- Faixa de prioridade crítica -->
+      <section id="priority-strip" aria-live="polite" class="admin-skeleton h-12 w-full rounded-xl"></section>
+
+      <div id="overview-error" class="hidden border-l-2 border-crimson bg-panel/90 px-4 py-3 text-xs text-ink backdrop-blur-md" role="alert">
+        <p class="font-semibold text-crimson">Falha ao consultar a ponte privada</p>
+        <p id="overview-error-text" class="mt-0.5 text-muted"></p>
+        <button id="retry-overview" type="button" class="admin-btn-ghost mt-2.5 cursor-pointer rounded-sm px-3 py-1 text-[11px]">
+          Tentar novamente
+        </button>
+      </div>
+
+      <!-- Grade espacial 3D de Aplicativos & Serviços -->
+      <section class="space-y-3">
+        <div class="flex items-baseline justify-between gap-3">
+          <div>
+            <h1 class="font-display text-xl font-bold text-ink sm:text-2xl">Aplicativos & Serviços</h1>
+            <p class="admin-mono mt-0.5 text-[11px] text-muted">
+              <span id="apps-summary">—</span> · clique em um módulo para abrir logs e controles
+            </p>
+          </div>
+          <a href="/admin/servicos" class="admin-mono text-xs text-gold hover:underline">
+            tabela completa →
+          </a>
+        </div>
+
+        <div id="apps-grid" class="cockpit-scene grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
+          <div class="admin-skeleton h-32 rounded-2xl"></div>
+          <div class="admin-skeleton h-32 rounded-2xl"></div>
+          <div class="admin-skeleton h-32 rounded-2xl"></div>
+          <div class="admin-skeleton h-32 rounded-2xl"></div>
+          <div class="admin-skeleton h-32 rounded-2xl"></div>
+          <div class="admin-skeleton h-32 rounded-2xl"></div>
+          <div class="admin-skeleton h-32 rounded-2xl"></div>
+          <div class="admin-skeleton h-32 rounded-2xl"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Gaveta lateral de inspeção rápida do app (divulgação progressiva) -->
+  <div id="cockpit-backdrop" class="fixed inset-0 z-40 hidden bg-black/60"></div>
+  <aside
+    id="cockpit-drawer"
+    data-open="false"
+    aria-label="Inspeção do serviço"
+    class="admin-drawer fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l admin-hairline bg-panel/95 backdrop-blur-xl shadow-2xl"
+  >
+    <div class="flex items-start justify-between gap-4 border-b admin-hairline px-5 py-4">
+      <div>
+        <p id="drawer-kicker" class="admin-mono text-[10px] tracking-widest text-muted uppercase">—</p>
+        <h2 id="drawer-title" class="mt-0.5 font-display text-xl font-bold text-ink">Serviço</h2>
+      </div>
+      <button id="drawer-close" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-2.5 py-1 text-xs" aria-label="Fechar gaveta">
+        Fechar
       </button>
     </div>
-  </header>
 
-  <section id="priority-strip" aria-live="polite" class="admin-skeleton h-14 w-full rounded-sm"></section>
-
-  <div id="overview-error" class="hidden border-l-2 border-crimson bg-panel px-5 py-4 text-sm text-ink" role="alert">
-    <p class="font-semibold text-crimson">Falha de comunicação com a ponte Tailscale</p>
-    <p id="overview-error-text" class="mt-1 text-xs text-muted"></p>
-    <button id="retry-overview" type="button" class="admin-btn-ghost mt-3 cursor-pointer rounded-sm px-3 py-1.5 text-xs font-medium">
-      Tentar novamente
-    </button>
-  </div>
-
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-    <section class="admin-panel rounded-sm p-6 lg:col-span-7">
-      <div class="flex items-baseline justify-between gap-4 border-b admin-hairline pb-4">
-        <div>
-          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">Nó principal · Windows</p>
-          <h2 class="mt-1 font-display text-xl font-bold text-ink">Armazenamento & Processamento</h2>
-        </div>
-        <span id="win-badge" class="admin-mono text-xs text-muted">lendo…</span>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b admin-hairline bg-obsidian/55 px-5 py-3 text-xs">
+      <div class="flex items-center gap-3 admin-mono">
+        <span id="drawer-state" class="font-semibold text-muted">—</span>
+        <span id="drawer-port" class="text-muted">—</span>
+        <span id="drawer-lat" class="text-muted">—</span>
       </div>
-
-      <div id="win-disks" class="mt-5 space-y-4">
-        <div class="admin-skeleton h-12 rounded-sm"></div>
-        <div class="admin-skeleton h-12 rounded-sm"></div>
-        <div class="admin-skeleton h-12 rounded-sm"></div>
+      <div class="flex gap-2">
+        <button id="drawer-reload-logs" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-2.5 py-1 text-[11px]">
+          Recarregar logs
+        </button>
+        <button id="drawer-restart-btn" type="button" class="cursor-pointer rounded-sm border border-crimson/50 px-2.5 py-1 text-[11px] font-medium text-crimson hover:bg-crimson/10">
+          Reiniciar
+        </button>
       </div>
+    </div>
 
-      <div class="mt-7 grid grid-cols-1 gap-5 border-t admin-hairline pt-5 sm:grid-cols-3">
-        <div>
-          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">CPU</p>
-          <p id="win-cpu-val" class="admin-mono mt-1 text-xl font-semibold text-ink">—</p>
-          <p id="win-cpu-sub" class="text-xs text-muted">aguardando</p>
-        </div>
-        <div>
-          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">RAM</p>
-          <p id="win-ram-val" class="admin-mono mt-1 text-xl font-semibold text-ink">—</p>
-          <p id="win-ram-sub" class="text-xs text-muted">aguardando</p>
-        </div>
-        <div>
-          <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">GPU / NVENC</p>
-          <p id="win-gpu-val" class="admin-mono mt-1 text-xl font-semibold text-ink">—</p>
-          <p id="win-gpu-sub" class="text-xs text-muted">aguardando</p>
-        </div>
-      </div>
-    </section>
+    <div id="drawer-feedback" class="hidden border-b admin-hairline bg-elevated px-5 py-2 text-xs text-ink"></div>
 
-    <aside class="space-y-6 lg:col-span-5">
-      <section class="admin-panel rounded-sm p-5">
-        <div class="flex items-baseline justify-between gap-2 border-b admin-hairline pb-3">
-          <h2 class="font-display text-base font-bold text-ink">Ponte Tailscale</h2>
-          <span id="last-updated" class="admin-mono text-[11px] text-muted">—</span>
-        </div>
-        <div class="mt-4 flex items-baseline justify-between">
-          <div>
-            <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">RTT VPS → Windows</p>
-            <p id="tailscale-latency" class="admin-mono mt-1 text-2xl font-semibold text-ink">—</p>
-          </div>
-          <div class="text-right">
-            <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">Serviços Windows</p>
-            <p id="win-svc-count" class="admin-mono mt-1 text-2xl font-semibold text-ink">—</p>
-          </div>
-        </div>
-      </section>
+    <div class="flex-1 overflow-auto bg-obsidian p-4">
+      <p id="drawer-log-meta" class="admin-mono mb-2 text-[10px] text-muted">carregando logs…</p>
+      <pre
+        id="drawer-log-output"
+        tabindex="0"
+        aria-label="Logs sanitizados do serviço"
+        class="admin-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words text-ink/90"
+      ></pre>
+    </div>
+  </aside>
 
-      <section class="admin-panel rounded-sm p-5">
-        <div class="flex items-baseline justify-between gap-2 border-b admin-hairline pb-3">
-          <div>
-            <p class="admin-mono text-[10px] tracking-widest text-muted uppercase">VPS Ubuntu · Docker</p>
-            <h2 class="mt-0.5 font-display text-base font-bold text-ink">Containers da Stack</h2>
-          </div>
-          <span id="vps-badge" class="admin-mono text-xs text-muted">lendo…</span>
-        </div>
-
-        <div id="vps-containers" class="mt-4 divide-y divide-white/[0.06]">
-          <div class="admin-skeleton my-2 h-8 rounded-sm"></div>
-          <div class="admin-skeleton my-2 h-8 rounded-sm"></div>
-          <div class="admin-skeleton my-2 h-8 rounded-sm"></div>
-        </div>
-
-        <div class="mt-4 grid grid-cols-3 gap-3 border-t admin-hairline pt-4 text-xs">
-          <div>
-            <p class="admin-mono text-[10px] text-muted uppercase">CPU</p>
-            <p id="vps-cpu-val" class="admin-mono mt-0.5 font-semibold text-ink">—</p>
-          </div>
-          <div>
-            <p class="admin-mono text-[10px] text-muted uppercase">RAM</p>
-            <p id="vps-ram-val" class="admin-mono mt-0.5 font-semibold text-ink">—</p>
-          </div>
-          <div>
-            <p class="admin-mono text-[10px] text-muted uppercase">Disco /</p>
-            <p id="vps-disk-val" class="admin-mono mt-0.5 font-semibold text-ink">—</p>
-          </div>
-        </div>
-      </section>
-    </aside>
-  </div>
+  <dialog id="cockpit-restart-modal" aria-labelledby="cockpit-modal-title" class="m-auto w-full max-w-md rounded-xl border border-white/15 bg-panel p-6 text-ink backdrop:bg-black/75">
+    <h3 id="cockpit-modal-title" class="font-display text-lg font-bold text-ink">Confirmar reinício</h3>
+    <p id="cockpit-modal-text" class="mt-2 text-sm text-muted"></p>
+    <div class="mt-6 flex justify-end gap-2.5">
+      <button id="cockpit-modal-cancel" type="button" class="admin-btn-ghost cursor-pointer rounded-sm px-4 py-2 text-xs">
+        Cancelar
+      </button>
+      <button id="cockpit-modal-confirm" type="button" class="admin-btn-primary cursor-pointer rounded-sm px-4 py-2 text-xs font-semibold">
+        Reiniciar
+      </button>
+    </div>
+  </dialog>
 
   <script is:inline>
     (() => {
-      const strip = document.getElementById('priority-strip');
-      const errorBox = document.getElementById('overview-error');
-      const errorText = document.getElementById('overview-error-text');
-      const autoRefresh = document.getElementById('auto-refresh');
+      let activeNode = 'windows';
+      let lastOverview = null;
+      let lastServices = [];
+      let searchTerm = '';
+      let activeDrawerSvc = null;
+      let pendingRestartSvc = null;
 
+      const MAX_POINTS = 20;
+      const rxHistory = new Array(MAX_POINTS).fill(0);
+      const txHistory = new Array(MAX_POINTS).fill(0);
+
+      const CIRC = 2 * Math.PI * 40; // ~251.2
       const setText = (id, text) => {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
       };
 
+      // Relógio PT-BR em tempo real
+      const updateClock = () => {
+        const now = new Date();
+        setText(
+          'cockpit-clock',
+          now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+        );
+        setText(
+          'cockpit-date',
+          now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        );
+      };
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      const setRing = (ringId, valId, pct) => {
+        const ring = document.getElementById(ringId);
+        const label = document.getElementById(valId);
+        const safe = Math.max(0, Math.min(100, Number(pct) || 0));
+        if (ring) {
+          ring.style.strokeDashoffset = String(CIRC * (1 - safe / 100));
+          ring.setAttribute('stroke', safe >= 90 ? '#d92638' : safe >= 75 ? '#d9a036' : '#2ea067');
+        }
+        if (label) label.textContent = `${Math.round(safe)}%`;
+      };
+
+      const renderSystemRings = () => {
+        if (!lastOverview) return;
+        if (activeNode === 'windows') {
+          const wm = lastOverview.windows?.metrics;
+          if (!wm) {
+            setRing('ring-cpu', 'ring-cpu-val', 0);
+            setRing('ring-ram', 'ring-ram-val', 0);
+            setText('ring-cpu-sub', 'windows offline');
+            setText('ring-ram-sub', '—');
+            return;
+          }
+          setRing('ring-cpu', 'ring-cpu-val', wm.cpu?.percent ?? 0);
+          setRing('ring-ram', 'ring-ram-val', wm.ram?.percent ?? 0);
+          const shortGpu = wm.gpu?.name ? wm.gpu.name.replace(/^NVIDIA\s+GeForce\s+/i, '') : '';
+          const gpuLine = wm.gpu?.available ? `${shortGpu ? shortGpu + ' · ' : ''}${wm.gpu.temperature_c}°C` : `${wm.cpu?.cores ?? 0} threads`;
+          setText('ring-cpu-sub', gpuLine);
+          setText('ring-ram-sub', `${wm.ram?.used_gb ?? 0} / ${wm.ram?.total_gb ?? 0} GB`);
+        } else {
+          const vm = lastOverview.vps?.metrics;
+          if (!vm) return;
+          setRing('ring-cpu', 'ring-cpu-val', vm.cpu?.percent ?? 0);
+          setRing('ring-ram', 'ring-ram-val', vm.ram?.percent ?? 0);
+          setText('ring-cpu-sub', `${vm.cpu?.cores ?? 0} vCPU · clawd`);
+          setText('ring-ram-sub', `${vm.ram?.used_gb ?? 0} / ${vm.ram?.total_gb ?? 0} GB`);
+        }
+      };
+
+      const renderNetworkChart = () => {
+        const net = activeNode === 'windows'
+          ? lastOverview?.windows?.metrics?.network
+          : lastOverview?.vps?.metrics?.network;
+        const rx = Number(net?.rx_kbps ?? 0);
+        const tx = Number(net?.tx_kbps ?? 0);
+        rxHistory.push(rx);
+        txHistory.push(tx);
+        if (rxHistory.length > MAX_POINTS) rxHistory.shift();
+        if (txHistory.length > MAX_POINTS) txHistory.shift();
+
+        const maxVal = Math.max(10, ...rxHistory, ...txHistory);
+        const toPoints = (arr) =>
+          arr.map((v, i) => {
+            const x = ((i / (MAX_POINTS - 1)) * 260).toFixed(1);
+            const y = (82 - (v / maxVal) * 70).toFixed(1);
+            return `${x},${y}`;
+          });
+
+        const rxPts = toPoints(rxHistory);
+        const txPts = toPoints(txHistory);
+        document.getElementById('net-rx-line')?.setAttribute('points', rxPts.join(' '));
+        document.getElementById('net-rx-area')?.setAttribute('points', `0,84 ${rxPts.join(' ')} 260,84`);
+        document.getElementById('net-tx-line')?.setAttribute('points', txPts.join(' '));
+        document.getElementById('net-tx-area')?.setAttribute('points', `0,84 ${txPts.join(' ')} 260,84`);
+
+        setText('net-rx-val', rx.toFixed(1));
+        setText('net-tx-val', tx.toFixed(1));
+        setText('net-scale', `pico ${maxVal.toFixed(0)} KB/s`);
+        setText('net-iface', net?.interface || 'tailscale');
+      };
+
+      const renderStorage = (disks) => {
+        const drivesWrap = document.getElementById('storage-drives');
+        if (!drivesWrap) return;
+        drivesWrap.innerHTML = '';
+
+        const mounted = Array.isArray(disks) ? disks.filter((d) => d.mounted) : [];
+        if (mounted.length === 0) {
+          setText('storage-health', 'offline');
+          setText('storage-used-line', 'Usado: —');
+          setText('storage-total-line', 'Total: —');
+          const p = document.createElement('p');
+          p.className = 'text-muted';
+          p.textContent = 'PC Windows indisponível.';
+          drivesWrap.appendChild(p);
+          return;
+        }
+
+        const totalGb = mounted.reduce((acc, d) => acc + (Number(d.total_gb) || 0), 0);
+        const usedGb = mounted.reduce((acc, d) => acc + (Number(d.used_gb) || 0), 0);
+        const pct = totalGb > 0 ? Math.round((usedGb / totalGb) * 100) : 0;
+
+        const healthEl = document.getElementById('storage-health');
+        if (healthEl) {
+          healthEl.textContent = pct >= 90 ? 'Crítico' : pct >= 80 ? 'Atenção' : 'Saudável';
+          healthEl.className =
+            pct >= 90
+              ? 'admin-mono inline-block rounded-sm bg-crimson/20 px-2 py-0.5 text-[10px] font-medium text-crimson'
+              : pct >= 80
+                ? 'admin-mono inline-block rounded-sm bg-gold/20 px-2 py-0.5 text-[10px] font-medium text-gold'
+                : 'admin-mono inline-block rounded-sm bg-ok/15 px-2 py-0.5 text-[10px] font-medium text-ok';
+        }
+        setText('storage-used-line', `Usado: ${usedGb.toFixed(0)} GB (${pct}%)`);
+        setText('storage-total-line', `Total: ${(totalGb / 1024).toFixed(2)} TB`);
+        const bar = document.getElementById('storage-total-bar');
+        if (bar) {
+          bar.style.width = `${Math.min(100, pct)}%`;
+          bar.className = `h-full rounded-full transition-all duration-300 ${
+            pct >= 90 ? 'bg-crimson' : pct >= 80 ? 'bg-gold' : 'bg-ok'
+          }`;
+        }
+
+        for (const d of mounted) {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between admin-mono';
+          const lbl = document.createElement('span');
+          lbl.className = 'text-ink';
+          lbl.textContent = `${d.drive}\\`;
+          const val = document.createElement('span');
+          val.className = Number(d.percent_used) >= 90 ? 'text-crimson' : 'text-muted';
+          val.textContent = `${d.free_gb} GB livres (${d.percent_used}%)`;
+          row.append(lbl, val);
+          drivesWrap.appendChild(row);
+        }
+      };
+
       const renderPriorityStrip = (overview, auditData) => {
+        const strip = document.getElementById('priority-strip');
         if (!strip) return;
         strip.className = '';
         strip.innerHTML = '';
 
         const alerts = [];
         if (overview && !overview.windows?.online) {
-          alerts.push({
-            level: 'critical',
-            text: `PC Windows inacessível via Tailscale: ${overview.windows?.error || 'sem resposta'}.`,
-            href: '/admin/servicos',
-            cta: 'Verificar serviços',
-          });
-        }
-        if (overview?.windows?.online) {
-          const on = overview.windows.services_online ?? 0;
-          const tot = overview.windows.services_total ?? 8;
-          if (on < tot) {
-            alerts.push({
-              level: 'warn',
-              text: `${tot - on} serviço(s) no PC Windows fora do ar (${on}/${tot} ativos).`,
-              href: '/admin/servicos',
-              cta: 'Abrir Serviços & Logs',
-            });
-          }
+          alerts.push({ level: 'critical', text: `PC Windows offline via Tailscale.`, href: '/admin/servicos', cta: 'Serviços' });
+        } else if (overview?.windows && overview.windows.services_online < overview.windows.services_total) {
+          const diff = overview.windows.services_total - overview.windows.services_online;
+          alerts.push({ level: 'warn', text: `${diff} serviço(s) Windows parado(s) (${overview.windows.services_online}/${overview.windows.services_total} ativos).`, href: '/admin/servicos', cta: 'Ver logs' });
         }
         if (auditData && Array.isArray(auditData.checks)) {
           for (const ch of auditData.checks) {
-            if (ch.severity === 'critical') {
-              alerts.push({ level: 'critical', text: `${ch.title} — ${ch.summary}`, href: '/admin/auditoria', cta: 'Ver auditoria' });
-            } else if (ch.severity === 'warn') {
-              alerts.push({ level: 'warn', text: `${ch.title} — ${ch.summary}`, href: '/admin/auditoria', cta: 'Revisar' });
-            }
+            if (ch.severity === 'critical') alerts.push({ level: 'critical', text: `${ch.title} — ${ch.summary}`, href: '/admin/auditoria', cta: 'Auditoria' });
           }
         }
 
         if (alerts.length === 0) {
-          const okBar = document.createElement('div');
-          okBar.className = 'flex items-center justify-between gap-4 border-l-2 border-ok bg-panel px-4 py-3 text-xs';
-          const msg = document.createElement('span');
-          msg.className = 'text-ink';
-          msg.textContent = 'Nenhum alerta crítico: PC Windows, VPS Ubuntu e verificações de segurança estão consistentes.';
-          const link = document.createElement('a');
-          link.href = '/admin/auditoria';
-          link.className = 'admin-mono shrink-0 text-ok hover:underline';
-          link.textContent = 'auditoria →';
-          okBar.append(msg, link);
-          strip.appendChild(okBar);
+          const ok = document.createElement('div');
+          ok.className = 'flex items-center justify-between rounded-xl border-l-2 border-ok bg-panel/75 px-4 py-2.5 text-xs backdrop-blur-md';
+          ok.textContent = 'Pilha operacional consistente — zero alertas críticos ativos.';
+          strip.appendChild(ok);
           return;
         }
 
-        const hasCritical = alerts.some((a) => a.level === 'critical');
+        const critical = alerts.some((a) => a.level === 'critical');
         const box = document.createElement('div');
-        box.className = hasCritical
-          ? 'border-l-2 border-crimson bg-panel px-5 py-4'
-          : 'border-l-2 border-gold bg-panel px-5 py-4';
-
-        const heading = document.createElement('p');
-        heading.className = `admin-mono text-[11px] font-semibold uppercase tracking-wider ${hasCritical ? 'text-crimson' : 'text-gold'}`;
-        heading.textContent = `${alerts.length} ponto(s) requerem atenção imediata`;
-        box.appendChild(heading);
-
+        box.className = `rounded-xl border-l-2 ${critical ? 'border-crimson' : 'border-gold'} bg-panel/80 px-4 py-3 text-xs backdrop-blur-md`;
         const ul = document.createElement('ul');
-        ul.className = 'mt-2.5 space-y-2 text-xs';
-        for (const item of alerts.slice(0, 4)) {
+        ul.className = 'space-y-1.5';
+        for (const a of alerts.slice(0, 3)) {
           const li = document.createElement('li');
-          li.className = 'flex flex-wrap items-center justify-between gap-2 text-ink/90';
+          li.className = 'flex flex-wrap items-center justify-between gap-2';
           const span = document.createElement('span');
-          span.textContent = item.text;
-          const a = document.createElement('a');
-          a.href = item.href;
-          a.className = `admin-mono text-[11px] underline underline-offset-4 ${item.level === 'critical' ? 'text-crimson' : 'text-gold'}`;
-          a.textContent = item.cta;
-          li.append(span, a);
+          span.className = 'text-ink';
+          span.textContent = a.text;
+          const link = document.createElement('a');
+          link.href = a.href;
+          link.className = `admin-mono text-[11px] underline underline-offset-4 ${a.level === 'critical' ? 'text-crimson' : 'text-gold'}`;
+          link.textContent = `${a.cta} →`;
+          li.append(span, link);
           ul.appendChild(li);
         }
         box.appendChild(ul);
         strip.appendChild(box);
       };
 
-      const renderDisks = (disks) => {
-        const wrap = document.getElementById('win-disks');
-        if (!wrap) return;
-        wrap.innerHTML = '';
-        if (!Array.isArray(disks) || disks.length === 0) {
-          const empty = document.createElement('p');
-          empty.className = 'text-xs text-muted';
-          empty.textContent = 'Nenhuma unidade reportada (PC Windows offline ou sem resposta do agente).';
-          wrap.appendChild(empty);
-          return;
-        }
-        for (const d of disks) {
-          const row = document.createElement('div');
-          const top = document.createElement('div');
-          top.className = 'flex items-baseline justify-between gap-2 text-xs';
-          const label = document.createElement('span');
-          label.className = 'admin-mono font-semibold text-ink';
-          label.textContent = `${d.drive}\\`;
-          const stats = document.createElement('span');
-          stats.className = 'admin-mono text-muted';
-          stats.textContent = d.mounted
-            ? `${d.free_gb} GB livres de ${d.total_gb} GB (${d.percent_used}%)`
-            : 'não montada';
-          top.append(label, stats);
+      // Ícones SVG autorais minimalistas por serviço (sem pack genérico)
+      const getGlyph = (id) => {
+        const glyphs = {
+          jellyfin: '<polygon points="12,3 21,19 3,19" stroke-linejoin="round"/><polygon points="12,9 16,16 8,16" stroke-linejoin="round"/>',
+          ersatztv: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="m8 3 4 3 4-3" stroke-linecap="round"/><path d="M10 10.5l4 2-4 2z" fill="currentColor" stroke="none"/>',
+          prowlarr: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2" stroke-linecap="round"/><path d="M11 8v6M8 11h6" stroke-linecap="round"/>',
+          radarr: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 5v14M16 5v14M4 12h16" stroke-linecap="round"/>',
+          sonarr: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8M12 17v3" stroke-linecap="round"/>',
+          bazarr: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 13h4M13 13h4M7 16h10" stroke-linecap="round"/>',
+          qbittorrent: '<circle cx="12" cy="12" r="8"/><path d="M12 7v8m0 0-3-3m3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/>',
+          dfindexer: '<path d="M4 7h16M4 12h10M4 17h13" stroke-linecap="round"/><circle cx="18.5" cy="12" r="2"/>',
+          seerr: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/>',
+          jellystat: '<path d="M4 19V11M10 19V5M16 19v-7M22 19v-9" stroke-linecap="round"/>',
+          'jellystat-db': '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.66 3.13 3 7 3s7-1.34 7-3V6M5 12c0 1.66 3.13 3 7 3s7-1.34 7-3"/>',
+          homarr: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+          audit: '<path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>',
+          backups: '<path d="M4 12a8 8 0 1 1 2.3 5.7M4 12V7m0 5h5" stroke-linecap="round" stroke-linejoin="round"/>',
+          libraries: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" stroke-linejoin="round"/>',
+        };
+        return glyphs[id] || glyphs.homarr;
+      };
 
-          const track = document.createElement('div');
-          track.className = 'mt-1.5 h-2 w-full bg-white/[0.06]';
-          track.setAttribute('role', 'progressbar');
-          track.setAttribute('aria-valuemin', '0');
-          track.setAttribute('aria-valuemax', '100');
-          track.setAttribute('aria-valuenow', String(Math.round(Number(d.percent_used) || 0)));
-          const fill = document.createElement('div');
-          const pct = Math.max(0, Math.min(100, Number(d.percent_used) || 0));
-          fill.className = pct >= 90 ? 'h-full bg-crimson' : pct >= 78 ? 'h-full bg-gold' : 'h-full bg-ok';
-          fill.style.width = `${pct}%`;
-          track.appendChild(fill);
-          row.append(top, track);
-          wrap.appendChild(row);
+      const getAccent = (id, status) => {
+        if (status === 'offline') return 'border-crimson/40 bg-crimson/10 text-crimson';
+        if (id === 'jellyfin' || id === 'seerr' || id === 'jellystat') return 'border-gold/35 bg-gold/10 text-gold';
+        if (id === 'audit' || id === 'backups' || id === 'libraries') return 'border-white/15 bg-white/[0.06] text-ink';
+        return 'border-ok/35 bg-ok/10 text-ok';
+      };
+
+      const drawer = document.getElementById('cockpit-drawer');
+      const backdrop = document.getElementById('cockpit-backdrop');
+      const drawerFeedback = document.getElementById('drawer-feedback');
+      const modal = document.getElementById('cockpit-restart-modal');
+
+      const closeDrawer = () => {
+        drawer?.setAttribute('data-open', 'false');
+        backdrop?.classList.add('hidden');
+      };
+
+      const loadDrawerLogs = async (svc) => {
+        setText('drawer-log-meta', 'carregando últimas 100 linhas sanitizadas…');
+        const out = document.getElementById('drawer-log-output');
+        if (out) out.textContent = '';
+        try {
+          const res = await fetch(`/api/admin/services/${encodeURIComponent(svc.target)}/${encodeURIComponent(svc.id)}/logs?lines=100`);
+          const data = await res.json();
+          if (!res.ok) {
+            setText('drawer-log-meta', data?.detail || data?.message || `HTTP ${res.status}`);
+            if (out) out.textContent = 'Não foi possível ler os logs.';
+            return;
+          }
+          const lines = Array.isArray(data.lines) ? data.lines : [];
+          setText('drawer-log-meta', data.file ? `${data.file} · ${lines.length} linhas` : data.message || 'sem log');
+          if (out) out.textContent = lines.length ? lines.join('\n') : '(Nenhuma linha encontrada neste log)';
+        } catch {
+          setText('drawer-log-meta', 'falha de rede');
         }
       };
 
-      const renderContainers = (containers) => {
-        const wrap = document.getElementById('vps-containers');
-        if (!wrap) return;
-        wrap.innerHTML = '';
-        if (!Array.isArray(containers) || containers.length === 0) {
-          const empty = document.createElement('p');
-          empty.className = 'py-3 text-xs text-muted';
-          empty.textContent = 'Nenhum container listado.';
-          wrap.appendChild(empty);
+      const openServiceDrawer = (svc) => {
+        activeDrawerSvc = svc;
+        drawerFeedback?.classList.add('hidden');
+        setText('drawer-kicker', `${svc.target} · módulo`);
+        setText('drawer-title', svc.name);
+        const stateEl = document.getElementById('drawer-state');
+        if (stateEl) {
+          stateEl.textContent = svc.status === 'online' ? 'online' : svc.status === 'unknown' ? 'indisponível' : 'parado';
+          stateEl.className = `font-semibold ${svc.status === 'online' ? 'text-ok' : svc.status === 'unknown' ? 'text-gold' : 'text-crimson'}`;
+        }
+        setText('drawer-port', svc.port ? `:${svc.port}` : 'docker');
+        setText('drawer-lat', svc.latency_ms != null ? `${svc.latency_ms} ms` : '—');
+        const rBtn = document.getElementById('drawer-restart-btn');
+        const canRestart = svc.target === 'windows' || svc.restart_enabled === true;
+        if (rBtn) {
+          rBtn.disabled = !canRestart;
+          rBtn.textContent = canRestart ? 'Reiniciar' : 'somente leitura';
+          rBtn.className = canRestart
+            ? 'cursor-pointer rounded-sm border border-crimson/50 px-2.5 py-1 text-[11px] font-medium text-crimson hover:bg-crimson/10'
+            : 'cursor-not-allowed rounded-sm border border-white/10 px-2.5 py-1 text-[11px] text-inactive';
+        }
+        backdrop?.classList.remove('hidden');
+        drawer?.setAttribute('data-open', 'true');
+        loadDrawerLogs(svc);
+      };
+
+      const renderAppsGrid = () => {
+        const grid = document.getElementById('apps-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        const tools = [
+          { id: 'audit', name: 'Auditoria', kind: 'route', href: '/admin/auditoria', subtitle: '7 verificações', status: 'online' },
+          { id: 'backups', name: 'Backups', kind: 'route', href: '/admin/configuracoes', subtitle: 'snapshots ZIP', status: 'online' },
+          { id: 'libraries', name: 'Bibliotecas', kind: 'route', href: '/admin/bibliotecas', subtitle: 'Torrent / Streams', status: 'online' },
+        ];
+
+        const q = searchTerm.trim().toLowerCase();
+        const allItems = [
+          ...lastServices.map((s) => ({
+            ...s,
+            kind: 'service',
+            subtitle: s.port ? `${s.target} · :${s.port}` : `${s.target} · docker`,
+          })),
+          ...tools,
+        ];
+
+        // Ativos primeiro, ferramentas operacionais, parados/inativos ao final com contraste semântico
+        const rank = (item) => {
+          if (item.status === 'offline') return 3;
+          if (item.status === 'degraded' || item.status === 'unknown') return 2;
+          if (item.kind === 'route') return 1;
+          return 0;
+        };
+        allItems.sort((a, b) => rank(a) - rank(b));
+
+        const filtered = q
+          ? allItems.filter((it) => `${it.name} ${it.id} ${it.subtitle}`.toLowerCase().includes(q))
+          : allItems;
+
+        const onlineCount = lastServices.filter((s) => s.status === 'online').length;
+        setText('apps-summary', `${onlineCount}/${lastServices.length || 12} serviços ativos`);
+
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'col-span-full admin-panel rounded-2xl p-8 text-center text-sm text-muted';
+          empty.textContent = `Nenhum aplicativo encontrado para "${searchTerm}".`;
+          grid.appendChild(empty);
           return;
         }
-        for (const c of containers) {
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between py-2.5 text-xs';
-          const name = document.createElement('span');
-          name.className = 'admin-mono font-medium text-ink';
-          name.textContent = c.name;
-          const state = document.createElement('span');
-          const status = c.status;
-          state.className = `admin-mono text-[11px] ${
-            status === 'online' ? 'text-ok' : status === 'unknown' ? 'text-gold' : 'text-crimson'
+
+        for (const item of filtered) {
+          const isOffline = item.status === 'offline';
+          const el = document.createElement(item.kind === 'route' ? 'a' : 'button');
+          if (item.kind === 'route') {
+            el.href = item.href;
+          } else {
+            el.type = 'button';
+            el.addEventListener('click', () => openServiceDrawer(item));
+          }
+          el.setAttribute('data-cockpit-tilt', '');
+          el.setAttribute('data-cockpit-max', '5');
+          el.className = `cockpit-tile-3d ${isOffline ? 'cockpit-tile-critical cockpit-tile-inactive' : ''} flex cursor-pointer flex-col items-center justify-center rounded-2xl p-5 text-center`;
+
+          const dot = document.createElement('span');
+          dot.className = `absolute top-3 right-3 h-2 w-2 rounded-full ${
+            item.status === 'online' ? 'bg-ok' : item.status === 'offline' ? 'bg-crimson' : 'bg-gold'
           }`;
-          state.textContent = status === 'online' ? 'online' : status === 'unknown' ? 'indisponível' : 'parado';
-          row.append(name, state);
-          wrap.appendChild(row);
+          dot.title = item.status;
+
+          const iconBox = document.createElement('div');
+          iconBox.className = `cockpit-layer flex h-12 w-12 items-center justify-center rounded-xl border ${getAccent(item.id, item.status)}`;
+          iconBox.innerHTML = `<svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">${getGlyph(item.id)}</svg>`;
+
+          const name = document.createElement('span');
+          name.className = 'cockpit-layer mt-3 text-sm font-semibold text-ink';
+          name.textContent = item.name;
+
+          const sub = document.createElement('span');
+          sub.className = `cockpit-layer admin-mono mt-0.5 text-[10px] ${isOffline ? 'text-crimson' : 'text-muted'}`;
+          sub.textContent = isOffline ? `${item.subtitle} · parado` : item.subtitle;
+
+          el.append(dot, iconBox, name, sub);
+          grid.appendChild(el);
         }
       };
 
       const loadAll = async () => {
-        errorBox?.classList.add('hidden');
+        const errBox = document.getElementById('overview-error');
+        errBox?.classList.add('hidden');
         try {
-          const [ovRes, auRes] = await Promise.all([
+          const [ovRes, svcRes, auRes] = await Promise.all([
             fetch('/api/admin/overview', { headers: { Accept: 'application/json' } }),
+            fetch('/api/admin/services', { headers: { Accept: 'application/json' } }),
             fetch('/api/admin/audit', { headers: { Accept: 'application/json' } }).catch(() => null),
           ]);
           const overview = await ovRes.json();
           if (!ovRes.ok) {
-            if (errorText) errorText.textContent = overview?.message || `HTTP ${ovRes.status}`;
-            errorBox?.classList.remove('hidden');
+            setText('overview-error-text', overview?.message || `HTTP ${ovRes.status}`);
+            errBox?.classList.remove('hidden');
             renderPriorityStrip(null, null);
-            renderDisks([]);
-            renderContainers([]);
+            renderStorage([]);
+            renderAppsGrid();
             return;
           }
+
+          lastOverview = overview;
+          if (svcRes.ok) {
+            const svcData = await svcRes.json().catch(() => null);
+            lastServices = [...(svcData?.windows || []), ...(svcData?.vps || [])];
+          }
           const auditData = auRes && auRes.ok ? await auRes.json().catch(() => null) : null;
-          renderPriorityStrip(overview, auditData);
 
           const winOnline = Boolean(overview.windows?.online);
-          const winBadge = document.getElementById('win-badge');
-          if (winBadge) {
-            winBadge.textContent = winOnline ? 'online' : 'offline';
-            winBadge.className = `admin-mono text-xs ${winOnline ? 'text-ok' : 'text-crimson'}`;
-          }
-          const vpsBadge = document.getElementById('vps-badge');
-          if (vpsBadge) {
-            vpsBadge.textContent = `${overview.vps?.services_online ?? 0}/${overview.vps?.services_total ?? 4} ativos`;
-            vpsBadge.className = `admin-mono text-xs ${
-              (overview.vps?.services_online ?? 0) === (overview.vps?.services_total ?? 4) ? 'text-ok' : 'text-gold'
-            }`;
-          }
+          const bDot = document.getElementById('bridge-dot');
+          if (bDot) bDot.className = `h-1.5 w-1.5 rounded-full ${winOnline ? 'bg-ok' : 'bg-crimson'}`;
+          setText('bridge-rtt', overview.tailscale_latency_ms != null ? `${overview.tailscale_latency_ms} ms` : 'offline');
 
-          setText(
-            'tailscale-latency',
-            overview.tailscale_latency_ms != null ? `${overview.tailscale_latency_ms} ms` : 'offline',
-          );
-          setText(
-            'win-svc-count',
-            `${overview.windows?.services_online ?? 0}/${overview.windows?.services_total ?? 8}`,
-          );
-          setText('last-updated', new Date(overview.timestamp || Date.now()).toLocaleTimeString('pt-BR'));
-
-          const wm = overview.windows?.metrics;
-          if (wm) {
-            renderDisks(wm.disks || []);
-            setText('win-cpu-val', `${wm.cpu?.percent ?? 0}%`);
-            setText('win-cpu-sub', `${wm.cpu?.cores ?? 0} threads`);
-            setText('win-ram-val', `${wm.ram?.percent ?? 0}%`);
-            setText('win-ram-sub', `${wm.ram?.used_gb ?? 0} / ${wm.ram?.total_gb ?? 0} GB`);
-            if (wm.gpu?.available) {
-              setText('win-gpu-val', `${wm.gpu.temperature_c}°C`);
-              setText('win-gpu-sub', `${wm.gpu.name} · NVENC ${wm.gpu.encoder_pct}%`);
-            } else {
-              setText('win-gpu-val', 'N/D');
-              setText('win-gpu-sub', wm.gpu?.reason || 'sem nvidia-smi');
-            }
-          } else {
-            renderDisks([]);
-            setText('win-cpu-val', '—');
-            setText('win-ram-val', '—');
-            setText('win-gpu-val', '—');
-          }
-
-          const vm = overview.vps?.metrics;
-          if (vm) {
-            setText('vps-cpu-val', `${vm.cpu?.percent ?? 0}%`);
-            setText('vps-ram-val', `${vm.ram?.percent ?? 0}%`);
-            setText('vps-disk-val', `${vm.disk?.percent_used ?? 0}%`);
-          }
-          renderContainers(overview.vps?.containers || []);
+          renderSystemRings();
+          renderStorage(overview.windows?.metrics?.disks || []);
+          renderNetworkChart();
+          renderPriorityStrip(overview, auditData);
+          renderAppsGrid();
         } catch {
-          if (errorText) errorText.textContent = 'Erro de rede ao consultar /api/admin/overview.';
-          errorBox?.classList.remove('hidden');
+          setText('overview-error-text', 'Erro de rede ao consultar o orquestrador.');
+          errBox?.classList.remove('hidden');
           renderPriorityStrip(null, null);
         }
       };
 
+      document.querySelectorAll('.node-switch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeNode = btn.getAttribute('data-node') || 'windows';
+          document.querySelectorAll('.node-switch').forEach((other) => {
+            const on = other === btn;
+            other.setAttribute('aria-pressed', String(on));
+            other.className = on
+              ? 'node-switch cursor-pointer rounded-sm bg-elevated px-2 py-0.5 admin-mono text-[10px] font-medium text-ink'
+              : 'node-switch cursor-pointer rounded-sm px-2 py-0.5 admin-mono text-[10px] font-medium text-muted';
+          });
+          renderSystemRings();
+        });
+      });
+
+      document.getElementById('app-search')?.addEventListener('input', (e) => {
+        searchTerm = e.target.value || '';
+        renderAppsGrid();
+      });
+
       document.getElementById('refresh-overview')?.addEventListener('click', loadAll);
       document.getElementById('retry-overview')?.addEventListener('click', loadAll);
+      document.getElementById('drawer-close')?.addEventListener('click', closeDrawer);
+      backdrop?.addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && drawer?.getAttribute('data-open') === 'true') closeDrawer();
+      });
+      document.getElementById('drawer-reload-logs')?.addEventListener('click', () => {
+        if (activeDrawerSvc) loadDrawerLogs(activeDrawerSvc);
+      });
+      document.getElementById('drawer-restart-btn')?.addEventListener('click', () => {
+        if (!activeDrawerSvc) return;
+        pendingRestartSvc = activeDrawerSvc;
+        setText('cockpit-modal-text', `Reiniciar "${activeDrawerSvc.name}" (${activeDrawerSvc.target.toUpperCase()})?`);
+        modal?.showModal();
+      });
+      document.getElementById('cockpit-modal-cancel')?.addEventListener('click', () => {
+        pendingRestartSvc = null;
+        modal?.close();
+      });
+      modal?.addEventListener('cancel', () => { pendingRestartSvc = null; });
+      document.getElementById('cockpit-modal-confirm')?.addEventListener('click', async () => {
+        if (!pendingRestartSvc) return;
+        const svc = pendingRestartSvc;
+        pendingRestartSvc = null;
+        modal?.close();
+        try {
+          const res = await fetch(`/api/admin/services/${encodeURIComponent(svc.target)}/${encodeURIComponent(svc.id)}/restart`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirm: true }),
+          });
+          const data = await res.json();
+          if (drawerFeedback) {
+            drawerFeedback.textContent = !res.ok || data?.ok === false
+              ? (data?.detail || data?.message || 'Falha ao reiniciar.')
+              : (data?.message || 'Serviço reiniciado.');
+            drawerFeedback.classList.remove('hidden');
+          }
+          await loadAll();
+        } catch {
+          if (drawerFeedback) {
+            drawerFeedback.textContent = 'Erro de rede ao reiniciar.';
+            drawerFeedback.classList.remove('hidden');
+          }
+        }
+      });
+
+      const autoBox = document.getElementById('auto-refresh');
       loadAll();
       setInterval(() => {
-        if (autoRefresh && autoRefresh.checked) loadAll();
-      }, 30000);
+        if (autoBox && autoBox.checked) loadAll();
+      }, 15000);
     })();
   </script>
 </AdminLayout>
